@@ -1,9 +1,14 @@
-// Gewicht: Die Waage zeigt englische Pfund, die Datenbank speichert Kilogramm.
-const KG_JE_PFUND = 0.45359237;
+// Gewicht: Die Waage zeigt Pfund oder Kilogramm, die Datenbank speichert immer Kilogramm.
+// feld: Grenzen der Eingabe in logik.js, kg: so viel Kilogramm ist eine Einheit
+export const EINHEITEN = {
+  lb: { name: 'Pfund', feld: 'lb', kg: 0.45359237, beispiel: '185,4' },
+  kg: { name: 'Kilogramm', feld: 'koerper', kg: 1, beispiel: '84,1' },
+};
 const WOCHEN = 8;
+const TAGE = ['mo', 'di', 'mi', 'do', 'fr', 'sa', 'so'];
 
-export const inKg = (pfund) => Math.round(pfund * KG_JE_PFUND * 100) / 100;
-export const inPfund = (kg) => Math.round((kg / KG_JE_PFUND) * 10) / 10;
+export const inKg = (wert, einheit) => Math.round(wert * EINHEITEN[einheit].kg * 100) / 100;
+export const ausKg = (kg, einheit) => Math.round((kg / EINHEITEN[einheit].kg) * 10) / 10;
 
 async function hole(abfrage) {
   const { data, error } = await abfrage;
@@ -11,16 +16,20 @@ async function hole(abfrage) {
   return data;
 }
 
-// Der Wert eines Tages in Pfund oder null
-export async function ladeTag(db, datum) {
+// Der Wert eines Tages in der Einheit der Waage oder null
+export async function ladeTag(db, datum, einheit) {
   const [zeile] = await hole(db.from('gewicht').select('gewicht_kg').eq('datum', datum));
-  return zeile ? inPfund(zeile.gewicht_kg) : null;
+  return zeile ? ausKg(zeile.gewicht_kg, einheit) : null;
 }
+
+// Die Ansicht gewicht_woche liefert die Tage in Pfund und den Schnitt in Kilogramm.
+export const tageIn = (woche, einheit) =>
+  TAGE.map((tag) => (woche[tag] == null || einheit === 'lb' ? woche[tag] : ausKg(inKg(woche[tag], 'lb'), einheit)));
 
 // Die letzten Wochen mit Werten, die neueste zuerst
 export const ladeWochen = (db) =>
   hole(db.from('gewicht_woche').select('*').order('jahr', { ascending: false }).order('kw', { ascending: false }).limit(WOCHEN));
 
 // Je Tag gibt es einen Wert, ein neuer ersetzt den alten.
-export const speichere = (db, datum, pfund) =>
-  hole(db.from('gewicht').upsert({ datum, gewicht_kg: inKg(pfund), quelle: 'Waage' }, { onConflict: 'athlet_id,datum' }));
+export const speichere = (db, datum, wert, einheit) =>
+  hole(db.from('gewicht').upsert({ datum, gewicht_kg: inKg(wert, einheit), quelle: 'Waage' }, { onConflict: 'athlet_id,datum' }));

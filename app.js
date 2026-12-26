@@ -16,6 +16,10 @@ let suche = '', gruppe = '';
 let zuletztGeladen = 0;
 // Seite Gewicht: gewählter Tag, Eingabe, vorhandener Wert des Tages und die letzten Wochen
 let waage = null;
+// Einheit der Waage, auf diesem Handy gemerkt: 'lb', 'kg' oder null, solange niemand gewählt hat
+const EINHEIT = 'kraft-einheit';
+let einheit = null;
+try { einheit = localStorage.getItem(EINHEIT); } catch { /* dann fragt die Seite */ }
 
 // --- Kleine Helfer
 const $ = (auswahl) => document.querySelector(auswahl);
@@ -71,7 +75,7 @@ const ANSICHTEN = {
       (archiv ? oben(`<button class="zurueck" data-tu="archiv">${LINKS}Zyklen</button>`) : '') + `<div class="reihe"><h1>${archiv ? 'Archiv' : 'Zyklen'}</h1>${archiv ? '' : `<span><button data-tu="oeffneGewicht">Gewicht</button> ${FEEDBACK}</span>`}</div>`,
       (karten || leer) + (archiv ? '' : `<button class="haupt breit" data-tu="neuerZyklus">Neuer Zyklus</button>
         ${imArchiv ? `<button class="breit" data-tu="archiv">Archiv öffnen (${imArchiv})</button>` : ''}
-        <button class="breit schlicht" data-tu="abmelden">Abmelden</button>`));
+        <div class="zwei"><button class="breit schlicht" data-tu="oeffnePasswort">Passwort ändern</button><button class="breit schlicht" data-tu="abmelden">Abmelden</button></div>`));
   },
 
   zyklus() {
@@ -143,13 +147,21 @@ const ANSICHTEN = {
       <p id="formfehler" class="rot" role="alert"></p><button class="haupt breit">Speichern</button></form>`);
   },
 
-  gewicht: () => seite(`${zurueck('zyklen', 'Zyklen')}<h1>Gewicht</h1>`, `<form id="gewichtform">
+  passwort: () => seite(`${zurueck('zyklen', 'Abbrechen')}<h1>Passwort ändern</h1>`, `<form id="passwortform">
+      <label>Bisheriges Passwort<input id="p-alt" type="password" autocomplete="current-password" required></label>
+      <label>Neues Passwort, mindestens 8 Zeichen<input id="p-neu" type="password" autocomplete="new-password" minlength="8" required></label>
+      <label>Neues Passwort wiederholen<input id="p-nochmal" type="password" autocomplete="new-password" required></label>
+      <p id="formfehler" class="rot" role="alert"></p><button class="haupt breit">Passwort ändern</button></form>`),
+
+  gewicht: () => seite(`${zurueck('zyklen', 'Zyklen')}<h1>Gewicht</h1>`, !einheit ? `<h2>Was zeigt deine Waage?</h2>
+      <p class="s">Die App merkt sich das auf diesem Handy.</p>${einheitWahl()}` : `<form id="gewichtform">
       <div class="menue">${[['Heute', L.heute()], ['Gestern', L.plusTage(L.heute(), -1)]].map(([name, tag]) => `<button type="button" data-tu="waageTag" data-datum="${tag}" aria-pressed="${waage.datum === tag}">${name}</button>`).join('')}</div>
       <div class="zwei"><label>Datum<input id="g-datum" type="date" required max="${L.heute()}" value="${waage.datum}"></label>
-      <label>Pfund (lb)<input id="g-lb" inputmode="decimal" autocomplete="off" value="${h(waage.text)}"></label></div>
+      <label>${G.EINHEITEN[einheit].name} (${einheit})<input id="g-wert" inputmode="decimal" autocomplete="off" value="${h(waage.text)}"></label></div>
       <p id="g-vorhanden" class="s abstand">${vorhanden()}</p>
       <p id="formfehler" class="rot" role="alert"></p><button id="g-speichern" class="haupt breit">Für ${datum(waage.datum)} speichern</button></form>
-      <h2 class="abstand">Letzte Wochen</h2><div id="g-wochen">${wochenTabelle()}</div>`),
+      <h2 class="abstand">Letzte Wochen</h2><div id="g-wochen">${wochenTabelle()}</div>
+      <h2 class="abstand">Einheit der Waage</h2>${einheitWahl()}`),
 
   uebungen() {
     const imTraining = !!ort.training;
@@ -185,26 +197,27 @@ function treffer() {
 }
 
 // --- Gewicht
-const vorhanden = () => (waage.tag == null ? '' : `Für diesen Tag steht schon ${komma(waage.tag)} lb. Speichern ersetzt den Wert.`);
+const einheitWahl = () => `<div class="menue">${Object.entries(G.EINHEITEN).map(([kurz, { name }]) => `<button data-tu="waehleEinheit" data-einheit="${kurz}" aria-pressed="${einheit === kurz}">${name} (${kurz})</button>`).join('')}</div>`;
+const vorhanden = () => (waage.tag == null ? '' : `Für diesen Tag steht schon ${komma(waage.tag)} ${einheit}. Speichern ersetzt den Wert.`);
 function wochenTabelle() {
   if (!waage.wochen) return '<p class="s">Lädt …</p>';
   const zelle = (wert) => `<td>${wert == null ? '' : komma(wert.toFixed(1))}</td>`;
   const mitZeichen = (zahl) => (zahl == null ? '' : zahl > 0 ? `+${komma(zahl)}` : zahl < 0 ? `−${komma(-zahl)}` : '0');
   return `<table><thead><tr>${['KW', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So', 'Ø kg', '+/−'].map((t) => `<th>${t}</th>`).join('')}</tr></thead><tbody>${waage.wochen.map((w) =>
-    `<tr><th>${w.kw}</th>${['mo', 'di', 'mi', 'do', 'fr', 'sa', 'so'].map((tag) => zelle(w[tag])).join('')}${zelle(w.durchschnitt_kg)}<td>${mitZeichen(w.delta_vorwoche)}</td></tr>`).join('')}</tbody></table>
-    <p class="s abstand">Tage in Pfund, Schnitt und Veränderung in Kilogramm.</p>`;
+    `<tr><th>${w.kw}</th>${G.tageIn(w, einheit).map(zelle).join('')}${zelle(w.durchschnitt_kg)}<td>${mitZeichen(w.delta_vorwoche)}</td></tr>`).join('')}</tbody></table>
+    <p class="s abstand">Tage in ${G.EINHEITEN[einheit].name}, Schnitt und Veränderung in Kilogramm.</p>`;
 }
 const gewichtFehler = (tat, fehler) => { if (ort.ansicht === 'gewicht') $('#formfehler').textContent = `${tat} hat nicht geklappt: ${fehlerText(fehler.message)}`; };
 // Holt, was für den gewählten Tag schon eingetragen ist. Was ich selbst getippt habe, bleibt stehen.
 async function ladeTag() {
-  const { datum: tag } = waage;
+  const { datum: tag } = waage, fuer = einheit;
   try {
-    const wert = await G.ladeTag(db, tag);
-    if (ort.ansicht !== 'gewicht' || waage.datum !== tag) return;
+    const wert = await G.ladeTag(db, tag, fuer);
+    if (ort.ansicht !== 'gewicht' || waage.datum !== tag || einheit !== fuer) return;
     waage.tag = wert;
     $('#g-vorhanden').textContent = vorhanden();
     if (waage.getippt) return;
-    const feld = $('#g-lb');
+    const feld = $('#g-wert');
     feld.value = waage.text = wert == null ? '' : komma(wert);
     if (document.activeElement === feld) feld.select();
   } catch (fehler) { gewichtFehler('Laden', fehler); }
@@ -217,7 +230,7 @@ async function ladeWochen() {
 }
 function waehleTag(tag) {
   Object.assign(waage, { datum: tag, tag: null });
-  if (!waage.getippt) $('#g-lb').value = waage.text = '';
+  if (!waage.getippt) $('#g-wert').value = waage.text = '';
   if ($('#g-datum').value !== tag) $('#g-datum').value = tag;
   document.querySelectorAll('[data-tu=waageTag]').forEach((knopf) => knopf.setAttribute('aria-pressed', knopf.dataset.datum === tag));
   $('#g-speichern').textContent = `Für ${datum(tag)} speichern`;
@@ -228,19 +241,21 @@ function oeffneGewicht() {
   waage = { datum: L.heute(), geoeffnet: L.heute(), text: '', getippt: false, tag: null, wochen: null };
   ort = { ansicht: 'gewicht' };
   zeichne(true);
+  if (!einheit) return;
   ladeTag();
   ladeWochen();
 }
 async function speichereGewicht(knopf) {
-  const { datum: tag, text } = waage, pfund = L.liesZahl('lb', text);
-  if (pfund == null) { $('#formfehler').textContent = 'Bitte gib dein Gewicht in Pfund ein, zum Beispiel 185,4.'; return; }
+  const { name, feld, beispiel } = G.EINHEITEN[einheit];
+  const { datum: tag, text } = waage, wert = L.liesZahl(feld, text);
+  if (wert == null) { $('#formfehler').textContent = `Bitte gib dein Gewicht in ${name} ein, zum Beispiel ${beispiel}.`; return; }
   knopf.disabled = true;
   $('#formfehler').textContent = '';
   try {
-    await G.speichere(db, tag, pfund);
+    await G.speichere(db, tag, wert, einheit);
     if (ort.ansicht !== 'gewicht') return;
     if (waage.datum === tag && waage.text === text) waage.getippt = false;
-    hinweis(`${komma(pfund)} lb für ${datum(tag)} gespeichert`);
+    hinweis(`${komma(wert)} ${einheit} für ${datum(tag)} gespeichert`);
     ladeTag();
     ladeWochen();
   } catch (fehler) { gewichtFehler('Speichern', fehler); } finally { knopf.disabled = false; }
@@ -254,6 +269,7 @@ function ortName() {
     case 'zyklus': return `${z.name}, ${wochenName(z, ort.woche)}`;
     case 'training': return `Training ${training().name}, ${wochenName(z, training().woche)}`;
     case 'formular': return ort.formular.id ? 'Zyklus bearbeiten' : 'Neuer Zyklus';
+    case 'passwort': return 'Passwort ändern';
     case 'uebungen': return ort.training ? `Übung auswählen, Training ${training().name}` : 'Übungen';
     default: return 'Gewicht';
   }
@@ -474,6 +490,12 @@ const AKTIONEN = {
     $('#hinweis').hidden = true;
   },
   sichereJetzt: () => sichere(),
+  waehleEinheit({ einheit: neu }) {
+    einheit = neu;
+    try { localStorage.setItem(EINHEIT, neu); } catch { /* dann fragt die Seite nächstes Mal wieder */ }
+    oeffneGewicht();
+  },
+  oeffnePasswort() { ort = { ansicht: 'passwort' }; zeichne(true); },
   async abmelden() {
     await sichere();
     if (offen()) return hinweis('Bitte erst abmelden, wenn alles gespeichert ist');
@@ -488,7 +510,7 @@ document.addEventListener('input', ({ target: feld }) => {
   if (feld.id === 'suche') { suche = feld.value; $('#treffer').innerHTML = treffer(); return; }
   if (feld.id === 'z-deload') { $('#deloadwerte').hidden = !feld.checked; return; }
   if (feld.id === 'g-datum') { if (feld.value && feld.validity.valid) waehleTag(feld.value); return; }
-  if (feld.id === 'g-lb') { Object.assign(waage, { text: feld.value, getippt: feld.value.trim() !== '' }); return; }
+  if (feld.id === 'g-wert') { Object.assign(waage, { text: feld.value, getippt: feld.value.trim() !== '' }); return; }
   if (d.training) {
     training()[d.training] = feld.value;
     if (d.training === 'name') $('#t-titel').textContent = feld.value || 'Training';
@@ -512,7 +534,7 @@ document.addEventListener('keydown', (e) => {
   const felder = [...document.querySelectorAll('.inhalt:not([hidden]) .saetze input')];
   felder[felder.indexOf(e.target) + 1]?.focus();
 });
-document.addEventListener('focusin', ({ target }) => { if (target.dataset?.feld || target.id === 'g-lb') target.select(); });
+document.addEventListener('focusin', ({ target }) => { if (target.dataset?.feld || target.id === 'g-wert') target.select(); });
 
 document.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -527,6 +549,7 @@ document.addEventListener('submit', async (e) => {
   }
   if (e.target.id === 'feedbackform') return speichereFeedback(e.submitter);
   if (e.target.id === 'gewichtform') return speichereGewicht(e.submitter);
+  if (e.target.id === 'passwortform') return aenderePasswort(e.submitter);
   const wert = (name) => $(`#z-${name}`), id = ort.formular.id, vorher = merke({ ansicht: ort.formular.von ?? 'zyklen' });
   const ergebnis = L.speichereZyklus(stand, id, {
     name: wert('name').value.trim(), beginn: wert('beginn').value, wochen: +wert('wochen').value, proWoche: +wert('proWoche').value,
@@ -605,9 +628,35 @@ document.addEventListener('click', (e) => {
   if (knopf && !knopf.disabled) AKTIONEN[knopf.dataset.tu](knopf.dataset, knopf);
 });
 
+// --- Passwort
+async function aenderePasswort(knopf) {
+  const melde = (text) => { if (ort.ansicht === 'passwort') $('#formfehler').textContent = text; };
+  const alt = $('#p-alt').value, neu = $('#p-neu').value;
+  if (neu !== $('#p-nochmal').value) return melde('Die beiden neuen Passwörter sind nicht gleich.');
+  if (neu === alt) return melde('Das neue Passwort ist dasselbe wie das bisherige.');
+  knopf.disabled = true;
+  melde('');
+  try {
+    // Erst neu anmelden: Das prüft das bisherige Passwort, und Supabase verlangt je nach Einstellung eine frische Anmeldung.
+    const { data: { session } } = await db.auth.getSession();
+    const { error: falsch } = await db.auth.signInWithPassword({ email: session.user.email, password: alt });
+    if (falsch) return melde(falsch.code === 'invalid_credentials' ? 'Das bisherige Passwort stimmt nicht.' : `Ändern hat nicht geklappt: ${fehlerText(falsch.message)}`);
+    const { error } = await db.auth.updateUser({ password: neu, current_password: alt });
+    if (error) return melde(error.code === 'weak_password' ? 'Das neue Passwort ist zu einfach. Nimm ein längeres.' : `Ändern hat nicht geklappt: ${fehlerText(error.message)}`);
+    ort = { ansicht: 'zyklen' };
+    zeichne(true);
+    hinweis('Passwort geändert');
+  } finally { knopf.disabled = false; }
+}
+
 // --- Start, Wiederkommen, Verlassen
+// Danach meldet sich vielleicht jemand anderes an: Von der vorigen Person bleibt nichts stehen.
 function zeigeAnmeldung(text = '') {
-  stand = null;
+  stand = waage = rueckgaengig = einheit = null;
+  try { localStorage.removeItem(EINHEIT); } catch { /* nur Bequemlichkeit */ }
+  suche = gruppe = $('#f-text').value = $('#f-offen').innerHTML = '';
+  $('#feedback').close();
+  $('#hinweis').hidden = true;
   ort = { ansicht: 'anmelden' };
   zeichne(true);
   $('#fehler').hidden = true;
@@ -636,7 +685,7 @@ AKTIONEN.neuLaden = () => starte();
 
 // Nach einer Pause neu laden, damit Änderungen vom Rechner oder vom Coach ankommen
 async function ladeNeu() {
-  if (!stand || offen() || Date.now() - zuletztGeladen < 60000 || ort.ansicht === 'formular' || ziehen) return;
+  if (!stand || offen() || Date.now() - zuletztGeladen < 60000 || ['formular', 'passwort'].includes(ort.ansicht) || ziehen) return;
   const vorher = JSON.stringify(stand);
   try {
     const neu = await new Speicher(db).lade();

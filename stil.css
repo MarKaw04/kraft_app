@@ -71,8 +71,8 @@ nav .w{display:grid;grid-template-columns:1fr 1fr}nav button{background:none;bor
 .fuss.oben{margin:16px 0 4px}.fuss button{flex:none}
 #fehler{position:sticky;top:0;z-index:9;background:var(--red);color:light-dark(#fff,#1b0a0b);padding:10px 16px;display:flex;align-items:center;justify-content:center;gap:14px}
 #fehler button{background:none;border-color:currentColor;flex:none}
-button[aria-pressed=true][data-tu=waageTag]{background:var(--top);border-color:var(--top);color:#fff}
-#g-lb{font:700 25px/1 "Barlow Condensed",sans-serif}
+button[aria-pressed=true]:is([data-tu=waageTag],[data-tu=waehleEinheit]){background:var(--top);border-color:var(--top);color:#fff}
+#g-wert{font:700 25px/1 "Barlow Condensed",sans-serif}
 table{width:100%;border-collapse:collapse;margin-top:8px;font:700 15px/1.2 "Barlow Condensed",sans-serif;text-align:center}
 th{color:var(--soft)}td,th{padding:8px 0;border-bottom:1px solid var(--line)}
 header .reihe:has(>span){flex-wrap:wrap}header .reihe>span{display:flex;gap:8px;flex:none}header .oben{align-items:flex-start}header .oben>:first-child{flex:0 1 auto}
