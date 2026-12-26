@@ -8,9 +8,20 @@ Krafttraining auf dem Handy planen und festhalten: Zyklen mit Deload, Wochen, Tr
 2. [datenbank/tabellen.sql](datenbank/tabellen.sql) einmal im SQL Editor ausführen. Am Ende zeigt eine Tabelle, was die App erreichen darf: nur `kraft_saetze`, `kraft_trainings`, `kraft_uebungen`, `kraft_zyklen` und `uebungen`.
 3. [datenbank/gewicht.sql](datenbank/gewicht.sql) einmal ausführen, damit die App auch das Gewicht eintragen darf. Danach stehen zusätzlich `gewicht` und `gewicht_woche` in der Tabelle.
 4. [datenbank/feedback.sql](datenbank/feedback.sql) einmal ausführen, damit der Knopf „Feedback“ funktioniert. Danach steht zusätzlich `kraft_feedback` in der Tabelle.
-5. Adresse und Publishable key stehen in [einstellungen.js](einstellungen.js). Beide dürfen bekannt sein. Ein Secret key gehört nie hierher.
-6. Unter „Settings“, „Pages“ den Branch `main` veröffentlichen.
-7. Die Seite auf dem Handy in Chrome öffnen, anmelden und über das Menü zum Startbildschirm hinzufügen.
+5. [datenbank/freunde.sql](datenbank/freunde.sql) einmal ausführen, damit auch andere Personen speichern können. Die Tabelle am Ende hat vier Zeilen.
+6. Adresse und Publishable key stehen in [einstellungen.js](einstellungen.js). Beide dürfen bekannt sein. Ein Secret key gehört nie hierher.
+7. Unter „Settings“, „Pages“ den Branch `main` veröffentlichen.
+8. Die Seite auf dem Handy in Chrome öffnen, anmelden und über das Menü zum Startbildschirm hinzufügen.
+
+## Weitere Personen
+
+Ein Konto öffnet nur den Zugang. Alle Daten hängen am Athletenprofil in der Tabelle `athleten`, und jede Person sieht nur ihre eigenen. Die Registrierung bleibt abgeschaltet.
+
+1. In Supabase unter „Authentication“, „Users“ mit „Add user“ ein Konto mit E-Mail und Startpasswort anlegen und „Auto Confirm User“ einschalten.
+2. Den Inhalt von [datenbank/athlet.sql](datenbank/athlet.sql) in den SQL Editor kopieren, dort E-Mail und Name eintragen und ausführen. Echte Angaben gehören nicht in diese Datei, das Repository ist öffentlich.
+3. Link und Startpasswort weitergeben. Nach der Anmeldung lässt sich das Passwort auf der Startseite der App ändern.
+
+**Passwort vergessen:** Das Konto in Supabase löschen, mit neuem Startpasswort anlegen und `athlet.sql` mit demselben Namen noch einmal ausführen. Die Daten bleiben erhalten, weil sie am Athletenprofil hängen.
 
 ## Aufbau
 
@@ -18,7 +29,7 @@ Krafttraining auf dem Handy planen und festhalten: Zyklen mit Deload, Wochen, Tr
 |---|---|
 | `logik.js` | rechnet: Wochen, Kopieren, Deload, Vorwoche |
 | `speicher.js` | lädt und speichert, jeweils nur das Geänderte |
-| `gewicht.js` | rechnet Pfund in Kilogramm um, lädt und speichert das Gewicht |
+| `gewicht.js` | rechnet Pfund und Kilogramm um, lädt und speichert das Gewicht |
 | `app.js`, `stil.css` | Bildschirm und Bedienung |
 | `datenbank/` | Tabellen und Zugriffsregeln |
 
