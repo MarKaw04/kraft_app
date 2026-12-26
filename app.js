@@ -1,6 +1,7 @@
 // Bildschirm und Bedienung. Jede Ansicht ist eine Funktion, die HTML liefert. Knöpfe tragen data-tu="Name der Aktion".
 import * as L from './logik.js';
 import { Speicher } from './speicher.js';
+import * as G from './gewicht.js';
 import { ADRESSE, SCHLUESSEL } from './einstellungen.js';
 
 const GRUPPEN = ['Brust', 'Rücken', 'Beine', 'Schultern', 'Arme', 'Rumpf'];
@@ -13,6 +14,8 @@ let stand = null;
 let ort = { ansicht: 'zyklen' };
 let suche = '', gruppe = '';
 let zuletztGeladen = 0;
+// Seite Gewicht: gewählter Tag, Eingabe, vorhandener Wert des Tages und die letzten Wochen
+let waage = null;
 
 // --- Kleine Helfer
 const $ = (auswahl) => document.querySelector(auswahl);
@@ -63,7 +66,7 @@ const ANSICHTEN = {
     }).join('');
     const leer = `<div class="leer"><h2>${archiv ? 'Das Archiv ist leer' : 'Noch kein Zyklus'}</h2>${archiv ? '' : '<p class="s">Leg deinen ersten Trainingszyklus an.</p>'}</div>`;
     return seite(
-      (archiv ? `<button class="zurueck" data-tu="archiv">${LINKS}Zyklen</button>` : '') + `<h1>${archiv ? 'Archiv' : 'Zyklen'}</h1>`,
+      (archiv ? `<button class="zurueck" data-tu="archiv">${LINKS}Zyklen</button>` : '') + `<div class="reihe"><h1>${archiv ? 'Archiv' : 'Zyklen'}</h1>${archiv ? '' : '<button data-tu="oeffneGewicht">Gewicht</button>'}</div>`,
       (karten || leer) + (archiv ? '' : `<button class="haupt breit" data-tu="neuerZyklus">Neuer Zyklus</button>
         ${imArchiv ? `<button class="breit" data-tu="archiv">Archiv öffnen (${imArchiv})</button>` : ''}
         <button class="breit schlicht" data-tu="abmelden">Abmelden</button>`));
@@ -138,6 +141,14 @@ const ANSICHTEN = {
       <p id="formfehler" class="rot" role="alert"></p><button class="haupt breit">Speichern</button></form>`);
   },
 
+  gewicht: () => seite(`${zurueck('zyklen', 'Zyklen')}<h1>Gewicht</h1>`, `<form id="gewichtform">
+      <div class="menue">${[['Heute', L.heute()], ['Gestern', L.plusTage(L.heute(), -1)]].map(([name, tag]) => `<button type="button" data-tu="waageTag" data-datum="${tag}" aria-pressed="${waage.datum === tag}">${name}</button>`).join('')}</div>
+      <div class="zwei"><label>Datum<input id="g-datum" type="date" required max="${L.heute()}" value="${waage.datum}"></label>
+      <label>Pfund (lb)<input id="g-lb" inputmode="decimal" autocomplete="off" value="${h(waage.text)}"></label></div>
+      <p id="g-vorhanden" class="s abstand">${vorhanden()}</p>
+      <p id="formfehler" class="rot" role="alert"></p><button id="g-speichern" class="haupt breit">Für ${datum(waage.datum)} speichern</button></form>
+      <h2 class="abstand">Letzte Wochen</h2><div id="g-wochen">${wochenTabelle()}</div>`),
+
   uebungen() {
     const imTraining = !!ort.training;
     return seite(`${imTraining ? zurueck('training', 'Zurück zum Training') : ''}<h1>${imTraining ? (ort.tausch ? 'Übung tauschen' : 'Übung auswählen') : 'Übungen'}</h1><p>${stand.uebungen.length} Übungen in deiner Liste</p>`,
@@ -171,7 +182,70 @@ function treffer() {
     : `<div class="zeile flach"><span><b>${h(u.name)}</b></span><span class="s">${u.gruppe}${u.eigene ? ', eigene' : ''}</span></div>`).join('');
 }
 
+// --- Gewicht
+const vorhanden = () => (waage.tag == null ? '' : `Für diesen Tag steht schon ${komma(waage.tag)} lb. Speichern ersetzt den Wert.`);
+function wochenTabelle() {
+  if (!waage.wochen) return '<p class="s">Lädt …</p>';
+  const zelle = (wert) => `<td>${wert == null ? '' : komma(wert.toFixed(1))}</td>`;
+  const mitZeichen = (zahl) => (zahl == null ? '' : zahl > 0 ? `+${komma(zahl)}` : zahl < 0 ? `−${komma(-zahl)}` : '0');
+  return `<table><thead><tr>${['KW', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So', 'Ø kg', '+/−'].map((t) => `<th>${t}</th>`).join('')}</tr></thead><tbody>${waage.wochen.map((w) =>
+    `<tr><th>${w.kw}</th>${['mo', 'di', 'mi', 'do', 'fr', 'sa', 'so'].map((tag) => zelle(w[tag])).join('')}${zelle(w.durchschnitt_kg)}<td>${mitZeichen(w.delta_vorwoche)}</td></tr>`).join('')}</tbody></table>
+    <p class="s abstand">Tage in Pfund, Schnitt und Veränderung in Kilogramm.</p>`;
+}
+const gewichtFehler = (tat, fehler) => { if (ort.ansicht === 'gewicht') $('#formfehler').textContent = `${tat} hat nicht geklappt: ${fehlerText(fehler.message)}`; };
+// Holt, was für den gewählten Tag schon eingetragen ist. Was ich selbst getippt habe, bleibt stehen.
+async function ladeTag() {
+  const { datum: tag } = waage;
+  try {
+    const wert = await G.ladeTag(db, tag);
+    if (ort.ansicht !== 'gewicht' || waage.datum !== tag) return;
+    waage.tag = wert;
+    $('#g-vorhanden').textContent = vorhanden();
+    if (waage.getippt) return;
+    const feld = $('#g-lb');
+    feld.value = waage.text = wert == null ? '' : komma(wert);
+    if (document.activeElement === feld) feld.select();
+  } catch (fehler) { gewichtFehler('Laden', fehler); }
+}
+async function ladeWochen() {
+  try {
+    waage.wochen = await G.ladeWochen(db);
+    if (ort.ansicht === 'gewicht') $('#g-wochen').innerHTML = wochenTabelle();
+  } catch (fehler) { gewichtFehler('Laden', fehler); }
+}
+function waehleTag(tag) {
+  Object.assign(waage, { datum: tag, tag: null });
+  if (!waage.getippt) $('#g-lb').value = waage.text = '';
+  if ($('#g-datum').value !== tag) $('#g-datum').value = tag;
+  document.querySelectorAll('[data-tu=waageTag]').forEach((knopf) => knopf.setAttribute('aria-pressed', knopf.dataset.datum === tag));
+  $('#g-speichern').textContent = `Für ${datum(tag)} speichern`;
+  $('#g-vorhanden').textContent = $('#formfehler').textContent = '';
+  ladeTag();
+}
+function oeffneGewicht() {
+  waage = { datum: L.heute(), geoeffnet: L.heute(), text: '', getippt: false, tag: null, wochen: null };
+  ort = { ansicht: 'gewicht' };
+  zeichne(true);
+  ladeTag();
+  ladeWochen();
+}
+async function speichereGewicht(knopf) {
+  const { datum: tag, text } = waage, pfund = L.liesZahl('lb', text);
+  if (pfund == null) { $('#formfehler').textContent = 'Bitte gib dein Gewicht in Pfund ein, zum Beispiel 185,4.'; return; }
+  knopf.disabled = true;
+  $('#formfehler').textContent = '';
+  try {
+    await G.speichere(db, tag, pfund);
+    if (ort.ansicht !== 'gewicht') return;
+    if (waage.datum === tag && waage.text === text) waage.getippt = false;
+    hinweis(`${komma(pfund)} lb für ${datum(tag)} gespeichert`);
+    ladeTag();
+    ladeWochen();
+  } catch (fehler) { gewichtFehler('Speichern', fehler); } finally { knopf.disabled = false; }
+}
+
 // --- Zeichnen, Hinweise, Speichern
+const fehlerText = (text) => (/fetch|network/i.test(text) ? 'Keine Verbindung' : text);
 function zeichne(nachOben) {
   const leiste = ort.ansicht === 'zyklus' || (ort.ansicht === 'uebungen' && !ort.training);
   $('#app').innerHTML = ANSICHTEN[ort.ansicht]() + (leiste
@@ -194,6 +268,7 @@ function merkeOrt() {
 function pruefeOrt() {
   if (ort.training && !training()) ort = { ...ort, ansicht: 'zyklus', training: null };
   if (ort.ansicht === 'training' && !ort.training) ort.ansicht = 'zyklus';
+  if (ort.ansicht === 'gewicht' && waage) return;
   if (!zyklus()) ort = { ansicht: 'zyklen' };
 }
 
@@ -229,7 +304,7 @@ async function sichere() {
 function zeigeSpeichern(zustand, text) {
   const feld = $('#fehler');
   feld.hidden = zustand !== 'fehler' && (zustand === 'gespeichert' || feld.hidden);
-  if (zustand === 'fehler') feld.innerHTML = `<span><b>Noch nicht gespeichert.</b> Lass die App offen, ich versuche es weiter.<br><small>${h(/fetch|network/i.test(text) ? 'Keine Verbindung' : text)}</small></span><button data-tu="sichereJetzt">Jetzt</button>`;
+  if (zustand === 'fehler') feld.innerHTML = `<span><b>Noch nicht gespeichert.</b> Lass die App offen, ich versuche es weiter.<br><small>${h(fehlerText(text))}</small></span><button data-tu="sichereJetzt">Jetzt</button>`;
 }
 const offen = () => stand && speicher.aenderungen(stand).length > 0;
 
@@ -285,6 +360,9 @@ const AKTIONEN = {
     zeichne(true);
   },
   bearbeiteZyklus({ id }) { Object.assign(ort, { formular: { ...zyklus(id), von: ort.ansicht }, ansicht: 'formular', menue: null }); zeichne(true); },
+  // Gewicht
+  oeffneGewicht: () => oeffneGewicht(),
+  waageTag: ({ datum: tag }) => waehleTag(tag),
   // Wochen
   woche({ woche }) { ort.woche = +woche; zeichne(); },
   kopiere({ woche }) {
@@ -368,6 +446,8 @@ document.addEventListener('input', ({ target: feld }) => {
   const d = feld.dataset;
   if (feld.id === 'suche') { suche = feld.value; $('#treffer').innerHTML = treffer(); return; }
   if (feld.id === 'z-deload') { $('#deloadwerte').hidden = !feld.checked; return; }
+  if (feld.id === 'g-datum') { if (feld.value && feld.validity.valid) waehleTag(feld.value); return; }
+  if (feld.id === 'g-lb') { Object.assign(waage, { text: feld.value, getippt: feld.value.trim() !== '' }); return; }
   if (d.training) {
     training()[d.training] = feld.value;
     if (d.training === 'name') $('#t-titel').textContent = feld.value || 'Training';
@@ -391,7 +471,7 @@ document.addEventListener('keydown', (e) => {
   const felder = [...document.querySelectorAll('.inhalt:not([hidden]) .saetze input')];
   felder[felder.indexOf(e.target) + 1]?.focus();
 });
-document.addEventListener('focusin', ({ target }) => { if (target.dataset?.feld) target.select(); });
+document.addEventListener('focusin', ({ target }) => { if (target.dataset?.feld || target.id === 'g-lb') target.select(); });
 
 document.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -404,6 +484,7 @@ document.addEventListener('submit', async (e) => {
     else await starte();
     return;
   }
+  if (e.target.id === 'gewichtform') return speichereGewicht(e.submitter);
   const wert = (name) => $(`#z-${name}`), id = ort.formular.id, vorher = merke({ ansicht: ort.formular.von ?? 'zyklen' });
   const ergebnis = L.speichereZyklus(stand, id, {
     name: wert('name').value.trim(), beginn: wert('beginn').value, wochen: +wert('wochen').value, proWoche: +wert('proWoche').value,
@@ -530,7 +611,12 @@ async function ladeNeu() {
 db.auth.onAuthStateChange((ereignis) => {
   if (ereignis === 'SIGNED_OUT' && stand && !offen()) zeigeAnmeldung('Bitte melde dich neu an.');
 });
-document.addEventListener('visibilitychange', () => (document.hidden ? sichere() : ladeNeu()));
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return sichere();
+  // Über Nacht offen geblieben: Heute ist jetzt ein anderer Tag.
+  if (stand && ort.ansicht === 'gewicht' && !waage.getippt && waage.geoeffnet !== L.heute()) oeffneGewicht();
+  ladeNeu();
+});
 addEventListener('online', sichere);
 addEventListener('beforeunload', (e) => { if (offen()) e.preventDefault(); });
 

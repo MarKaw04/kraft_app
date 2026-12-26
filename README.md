@@ -6,9 +6,10 @@ Krafttraining auf dem Handy planen und festhalten: Zyklen mit Deload, Wochen, Tr
 
 1. In Supabase die Registrierung abschalten und genau ein Konto anlegen.
 2. [datenbank/tabellen.sql](datenbank/tabellen.sql) einmal im SQL Editor ausführen. Am Ende zeigt eine Tabelle, was die App erreichen darf: nur `kraft_saetze`, `kraft_trainings`, `kraft_uebungen`, `kraft_zyklen` und `uebungen`.
-3. Adresse und Publishable key stehen in [einstellungen.js](einstellungen.js). Beide dürfen bekannt sein. Ein Secret key gehört nie hierher.
-4. Unter „Settings“, „Pages“ den Branch `main` veröffentlichen.
-5. Die Seite auf dem Handy in Chrome öffnen, anmelden und über das Menü zum Startbildschirm hinzufügen.
+3. [datenbank/gewicht.sql](datenbank/gewicht.sql) einmal ausführen, damit die App auch das Gewicht eintragen darf. Danach stehen zusätzlich `gewicht` und `gewicht_woche` in der Tabelle.
+4. Adresse und Publishable key stehen in [einstellungen.js](einstellungen.js). Beide dürfen bekannt sein. Ein Secret key gehört nie hierher.
+5. Unter „Settings“, „Pages“ den Branch `main` veröffentlichen.
+6. Die Seite auf dem Handy in Chrome öffnen, anmelden und über das Menü zum Startbildschirm hinzufügen.
 
 ## Aufbau
 
@@ -16,8 +17,9 @@ Krafttraining auf dem Handy planen und festhalten: Zyklen mit Deload, Wochen, Tr
 |---|---|
 | `logik.js` | rechnet: Wochen, Kopieren, Deload, Vorwoche |
 | `speicher.js` | lädt und speichert, jeweils nur das Geänderte |
+| `gewicht.js` | rechnet Pfund in Kilogramm um, lädt und speichert das Gewicht |
 | `app.js`, `stil.css` | Bildschirm und Bedienung |
-| `datenbank/tabellen.sql` | Tabellen und Zugriffsregeln |
+| `datenbank/` | Tabellen und Zugriffsregeln |
 
 ## Gut zu wissen
 
