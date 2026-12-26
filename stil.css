@@ -37,8 +37,8 @@ main{padding-block:16px 110px}
 .punkt.an{background:var(--top);border-color:var(--top)}.punkt svg{width:18px;stroke:#fff;fill:none;stroke-width:3}
 .ex{border-bottom:1px solid var(--line);padding:18px 0}
 .ex .kopf{display:flex;gap:8px;align-items:center;justify-content:space-between}
-.ex .titel{flex:1!important;display:flex;align-items:center;gap:10px;text-align:start;padding:8px 12px;min-height:52px;touch-action:manipulation;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
-.titel h2{flex:1}.titel .pfeil{transition:transform .15s}.titel[aria-expanded=true] .pfeil{transform:rotate(90deg)}.titel .s{font-weight:500;flex:none;max-width:45%;text-align:end}
+.ex .titel{flex:1!important;display:flex;align-items:center;gap:10px;text-align:start;padding:6px 12px;min-height:48px;touch-action:manipulation;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.titel h2{font:600 16px/1.25 Barlow,sans-serif}.titel>span{flex:1}.titel .pfeil{transition:transform .15s}.titel[aria-expanded=true] .pfeil{transform:rotate(90deg)}.titel .s{display:block;font-weight:500;font-size:14px;line-height:1.25}
 .ex.zu{padding:8px 0;border:0}.sortieren .ex{padding:5px 0;border:0}.sortieren .inhalt,.sortieren .kopf>button:not(.titel){display:none}.sortieren .titel .pfeil{transform:none}
 .ex.gezogen{position:relative;z-index:5}.ex.gezogen .titel{background:var(--top);color:#fff;border-color:var(--top);box-shadow:0 8px 24px #0006}.ex.gezogen .titel .s{color:#fff}.ex.gezogen .pfeil{stroke:#fff}
 @media(prefers-reduced-motion:reduce){.titel .pfeil{transition:none}}
