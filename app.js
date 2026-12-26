@@ -106,7 +106,7 @@ const ANSICHTEN = {
       const fertig = u.saetze.filter((s) => s.wdh != null).length;
       const woher = letzte && `Woche ${letzte.woche}${letzte.zyklus === z ? '' : ', ' + h(letzte.zyklus.name)}`;
       return `<section class="ex ${zu ? 'zu' : ''}" data-id="${u.id}">
-        <div class="kopf"><button class="titel" data-tu="klappe" aria-expanded="${!zu}">${PFEIL}<h2>${name}</h2><span class="s" data-fertig>${fertigText(u)}</span></button><button data-tu="uebungMenue" aria-expanded="${menue}" aria-label="Mehr zu ${name}">Mehr</button></div>
+        <div class="kopf"><button class="titel" data-tu="klappe" aria-expanded="${!zu}">${PFEIL}<span><h2>${name}</h2><span class="s" data-fertig>${fertigText(u)}</span></span></button><button data-tu="uebungMenue" aria-expanded="${menue}" aria-label="Mehr zu ${name}">Mehr</button></div>
         ${menue ? `<div class="menue"><button data-tu="tausche">Übung tauschen</button><button data-tu="hoch" ${i ? '' : 'disabled'}>Nach oben</button><button data-tu="runter" ${i < t.uebungen.length - 1 ? '' : 'disabled'}>Nach unten</button><button data-tu="entferneUebung">Entfernen</button></div>` : ''}
         <div class="inhalt" ${zu ? 'hidden' : ''}>
         <button class="benchmark" data-tu="benchmark" aria-pressed="${u.benchmark}"><i></i>Benchmark</button>
