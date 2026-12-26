@@ -1,0 +1,537 @@
+// Bildschirm und Bedienung. Jede Ansicht ist eine Funktion, die HTML liefert. Knöpfe tragen data-tu="Name der Aktion".
+import * as L from './logik.js';
+import { Speicher } from './speicher.js';
+import { ADRESSE, SCHLUESSEL } from './einstellungen.js';
+
+const GRUPPEN = ['Brust', 'Rücken', 'Beine', 'Schultern', 'Arme', 'Rumpf'];
+const FELDER = { wdh: 'Wiederholungen', kg: 'Kilogramm', rpe: 'RPE' };
+
+const db = window.supabase.createClient(ADRESSE, SCHLUESSEL);
+const speicher = new Speicher(db, zeigeSpeichern);
+let stand = null;
+// Wo ich gerade bin und was aufgeklappt ist
+let ort = { ansicht: 'zyklen' };
+let suche = '', gruppe = '';
+let zuletztGeladen = 0;
+
+// --- Kleine Helfer
+const $ = (auswahl) => document.querySelector(auswahl);
+const h = (text) => String(text ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt()};`);
+const komma = (zahl) => String(zahl).replace('.', ',');
+const datum = (text, form = { weekday: 'short', day: '2-digit', month: '2-digit' }) =>
+  text ? new Date(text + 'T12:00').toLocaleDateString('de-DE', form) : 'ohne Datum';
+const KURZ = { day: '2-digit', month: '2-digit' };
+const zyklus = (id = ort.zyklus) => stand.zyklen.find((z) => z.id === id);
+const training = (id = ort.training) => stand.trainings.find((t) => t.id === id);
+const uebung = (id) => stand.uebungen.find((u) => u.id === id);
+const eintragVon = (element) => training()?.uebungen.find((u) => u.id === element.closest('.ex')?.dataset.id);
+const wochenName = (z, w) => (L.istDeload(z, w) ? 'Woche 0, Deload' : `Woche ${w}`);
+function gewichte(saetze) {
+  const werte = [...new Set(saetze.map((s) => s.kg).filter((kg) => kg != null))];
+  if (!werte.length || (werte.length === 1 && !werte[0])) return 'ohne Zusatzgewicht';
+  if (werte.length > 2) return `${komma(Math.min(...werte))} bis ${komma(Math.max(...werte))} kg`;
+  return `${werte.map(komma).join(' und ')} kg`;
+}
+
+const HAKEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l5 5L20 7"/></svg>';
+const PFEIL = '<svg class="pfeil" width="12" height="18" viewBox="0 0 12 18" aria-hidden="true"><path d="M2 2l7 7-7 7"/></svg>';
+const LINKS = '<svg width="12" height="18" viewBox="0 0 12 18" fill="none" stroke="currentColor" stroke-width="3" style="flex:none" aria-hidden="true"><path d="M10 2L3 9l7 7"/></svg>';
+const punkt = (an) => `<span class="punkt ${an ? 'an' : ''}">${an ? HAKEN : ''}</span>`;
+const zurueck = (ansicht, text) => `<button class="zurueck" data-tu="gehe" data-ziel="${ansicht}">${LINKS}${h(text)}</button>`;
+const seite = (kopf, inhalt) => `<header><div class="w">${kopf}</div></header><main class="w">${inhalt}</main>`;
+
+// --- Ansichten
+const ANSICHTEN = {
+  anmelden: () => seite('<h1>Kraft</h1><p>Bitte melde dich an</p>', `<form id="anmeldung">
+    <label>E-Mail<input id="a-mail" type="email" autocomplete="username" required></label>
+    <label>Passwort<input id="a-passwort" type="password" autocomplete="current-password" required></label>
+    <p id="formfehler" class="rot" role="alert"></p><button class="haupt breit">Anmelden</button></form>`),
+
+  zyklen() {
+    const archiv = !!ort.archiv;
+    const imArchiv = stand.zyklen.filter((z) => z.archiviert).length;
+    const karten = L.nachBeginn(stand).reverse().filter((z) => z.archiviert === archiv).map((z) => {
+      const heute = L.heute(), ende = L.zyklusEnde(z);
+      const lage = heute > ende ? 'beendet' : heute < z.beginn ? 'geplant' : 'läuft';
+      const erledigt = stand.trainings.filter((t) => t.zyklus === z.id && t.erledigt).length;
+      return `<section class="zyklus" data-id="${z.id}"><button class="zeile" data-tu="oeffneZyklus" data-id="${z.id}">
+        ${punkt(lage === 'beendet')}<span><b>${h(z.name)}</b><span class="s">${datum(z.beginn, KURZ)} bis ${datum(ende, KURZ)},
+        ${z.wochen} ${z.wochen === 1 ? 'Woche' : 'Wochen'}${z.deload ? ' plus Deload' : ''}, ${z.proWoche}× pro Woche<br>${lage}, ${erledigt} ${erledigt === 1 ? 'Training' : 'Trainings'} erledigt</span></span>${PFEIL}</button>
+        <div class="menue">${ort.menue === z.id
+          ? `<button data-tu="bearbeiteZyklus" data-id="${z.id}">Bearbeiten</button><button data-tu="archiviere" data-id="${z.id}">${z.archiviert ? 'Zurückholen' : 'Archivieren'}</button><button data-tu="menue" data-id="${z.id}">Schließen</button>`
+          : `<button data-tu="menue" data-id="${z.id}" aria-label="Mehr zu ${h(z.name)}">Mehr</button>`}</div></section>`;
+    }).join('');
+    const leer = `<div class="leer"><h2>${archiv ? 'Das Archiv ist leer' : 'Noch kein Zyklus'}</h2>${archiv ? '' : '<p class="s">Leg deinen ersten Trainingszyklus an.</p>'}</div>`;
+    return seite(
+      (archiv ? `<button class="zurueck" data-tu="archiv">${LINKS}Zyklen</button>` : '') + `<h1>${archiv ? 'Archiv' : 'Zyklen'}</h1>`,
+      (karten || leer) + (archiv ? '' : `<button class="haupt breit" data-tu="neuerZyklus">Neuer Zyklus</button>
+        ${imArchiv ? `<button class="breit" data-tu="archiv">Archiv öffnen (${imArchiv})</button>` : ''}
+        <button class="breit schlicht" data-tu="abmelden">Abmelden</button>`));
+  },
+
+  zyklus() {
+    const z = zyklus();
+    L.erneuereDeload(stand, z);
+    const w = (ort.woche = Math.max(L.ersteWoche(z), Math.min(z.wochen, ort.woche)));
+    const liste = L.trainingsIn(stand, z, w);
+    const quelle = L.quelleFuer(stand, z, w);
+    const deload = L.istDeload(z, w);
+    const naechste = w < z.wochen ? w + 1 : null;
+    const quellenName = quelle && h((quelle.zyklus === z ? '' : quelle.zyklus.name + ', ') + wochenName(quelle.zyklus, quelle.woche));
+    let wochen = '';
+    for (let i = L.ersteWoche(z); i <= z.wochen; i++) {
+      const t = L.trainingsIn(stand, z, i);
+      wochen += `<button data-tu="woche" data-woche="${i}" aria-current="${i === w}">${i}<small>${L.istDeload(z, i) ? 'Deload' : t.length ? `${t.filter((x) => x.erledigt).length} / ${t.length}` : 'leer'}</small></button>`;
+    }
+    const berechnet = deload && quelle && liste.length && liste.every((t) => t.automatisch);
+    return seite(`${zurueck('zyklen', z.archiviert ? 'Archiv' : 'Zyklen')}<div class="reihe"><h1>${h(z.name)}</h1><button data-tu="bearbeiteZyklus" data-id="${z.id}">Bearbeiten</button></div>
+      <p>${wochenName(z, w)}, ${datum(L.wochenBeginn(z, w))} bis ${datum(L.plusTage(L.wochenBeginn(z, w), 6))}</p><div class="wochen">${wochen}</div>`,
+      (liste.map((t) => `<button class="zeile" data-tu="oeffneTraining" data-id="${t.id}">${punkt(t.erledigt)}<span><b>${h(t.name)}</b><span class="s">${t.uebungen.map((u) => h(uebung(u.uebung)?.name)).join(', ') || 'noch keine Übungen'}</span></span><span class="s">${datum(t.datum)}</span>${PFEIL}</button>`).join('')
+        || `<div class="leer"><h2>Noch kein Training in dieser Woche</h2><p class="s">${quelle ? 'Übernimm eine frühere Woche oder leg ein neues an.' : 'Leg das erste an.'}</p></div>`)
+      + (!liste.length && quelle ? `<button class="haupt breit" data-tu="kopiere" data-woche="${w}">${quellenName} übernehmen${deload ? ' und reduzieren' : ''}</button>` : '')
+      + `<button class="breit ${liste.length || quelle ? '' : 'haupt'}" data-tu="neuesTraining">Training hinzufügen</button>`
+      + (liste.length && naechste && !deload && !L.trainingsIn(stand, z, naechste).length ? `<button class="haupt breit" data-tu="kopiere" data-woche="${naechste}">In Woche ${naechste} kopieren</button>` : '')
+      + `<p class="s abstand">${liste.filter((t) => t.erledigt).length} von ${z.proWoche} geplanten Trainings erledigt.${deload ? ` Deload: ${z.deloadSaetze} % der Sätze, ${z.deloadGewicht} % des Gewichts${berechnet ? `, berechnet aus ${quellenName}` : ''}.` : ''}</p>`);
+  },
+
+  training() {
+    const t = training(), z = zyklus(t.zyklus);
+    const alleZu = t.uebungen.every((u) => ort.zu?.[u.id]);
+    const uebungen = t.uebungen.map((u, i) => {
+      const letzte = L.letzteWerte(stand, t, u.uebung);
+      const name = h(uebung(u.uebung)?.name), zu = !!ort.zu?.[u.id], menue = ort.menue === u.id;
+      const fertig = u.saetze.filter((s) => s.wdh != null).length;
+      const woher = letzte && `Woche ${letzte.woche}${letzte.zyklus === z ? '' : ', ' + h(letzte.zyklus.name)}`;
+      return `<section class="ex ${zu ? 'zu' : ''}" data-id="${u.id}">
+        <div class="kopf"><button class="titel" data-tu="klappe" aria-expanded="${!zu}">${PFEIL}<h2>${name}</h2><span class="s" data-fertig>${fertigText(u)}</span></button><button data-tu="uebungMenue" aria-expanded="${menue}" aria-label="Mehr zu ${name}">Mehr</button></div>
+        ${menue ? `<div class="menue"><button data-tu="tausche">Übung tauschen</button><button data-tu="hoch" ${i ? '' : 'disabled'}>Nach oben</button><button data-tu="runter" ${i < t.uebungen.length - 1 ? '' : 'disabled'}>Nach unten</button><button data-tu="entferneUebung">Entfernen</button></div>` : ''}
+        <div class="inhalt" ${zu ? 'hidden' : ''}>
+        <button class="benchmark" data-tu="benchmark" aria-pressed="${u.benchmark}"><i></i>Benchmark</button>
+        <div class="vorwoche ${u.benchmark ? 'je-satz' : ''}">${letzte
+          ? `<strong>${u.benchmark ? letzte.saetze.map((s) => s.wdh).join(', ') : L.summe(letzte.saetze)}</strong><span class="s">${u.benchmark ? 'Wiederholungen' : 'Wiederholungen gesamt'}, ${gewichte(letzte.saetze)}<br>${woher}</span>`
+          : '<span class="s">Noch keine früheren Werte</span>'}</div>
+        <div class="saetze ${u.benchmark ? 'je-satz' : ''}"><small></small>${u.benchmark ? '<small>zuletzt</small>' : ''}<small>Wdh.</small><small>kg</small><small>RPE</small><small></small>
+        ${u.saetze.map((s, j) => `<span class="nr">${j + 1}</span>${u.benchmark ? `<span class="alt">${letzte?.saetze[j]?.wdh ?? '–'}</span>` : ''}${Object.entries(FELDER).map(([feld, lang]) =>
+          `<input id="${s.id}-${feld}" data-satz="${j}" data-feld="${feld}" inputmode="${feld === 'wdh' ? 'numeric' : 'decimal'}" enterkeyhint="next" autocomplete="off" aria-label="Satz ${j + 1}, ${lang}" value="${s[feld] == null ? '' : komma(s[feld])}">`).join('')}<button data-tu="entferneSatz" data-satz="${j}" aria-label="Satz ${j + 1} entfernen">×</button>`).join('')}</div>
+        <div class="fuss"><button data-tu="neuerSatz">Satz hinzufügen</button><span class="s" data-summe>${summenText(u, letzte)}</span></div>
+        <textarea id="${u.id}-notiz" rows="1" data-notiz placeholder="Bemerkung zur Übung" aria-label="Bemerkung zu ${name}">${h(u.bemerkung)}</textarea></div></section>`;
+    }).join('');
+    return seite(`${zurueck('zyklus', `${z.name}, ${wochenName(z, t.woche)}`)}<h1 id="t-titel">${h(t.name)}</h1><p>${datum(t.datum)}${t.erledigt ? ', erledigt' : ''}</p>`,
+      `<div class="zwei"><label>Name<input id="t-name" data-training="name" value="${h(t.name)}"></label><label>Datum<input id="t-datum" type="date" data-training="datum" value="${h(t.datum)}"></label></div>
+      ${t.uebungen.length > 1 ? `<div class="fuss oben"><span class="s">Übung gedrückt halten und ziehen, um sie zu verschieben</span><button data-tu="alleKlappen">${alleZu ? 'Alle aufklappen' : 'Alle zuklappen'}</button></div>` : ''}
+      <div id="uebungen">${uebungen}</div>
+      <button class="breit" data-tu="waehleUebung">Übung hinzufügen</button>
+      <label>Bemerkung zum Training<textarea id="t-bemerkung" data-training="bemerkung" rows="2">${h(t.bemerkung)}</textarea></label>
+      <button class="breit ${t.erledigt ? '' : 'haupt'}" data-tu="schliesseAb">${t.erledigt ? 'Wieder öffnen' : 'Training abschließen'}</button>
+      <button class="breit schlicht" data-tu="loescheTraining">Training löschen</button>`);
+  },
+
+  formular() {
+    const f = ort.formular;
+    return seite(`${zurueck(f.id && f.von === 'zyklus' ? 'zyklus' : 'zyklen', 'Abbrechen')}<h1>${f.id ? 'Zyklus bearbeiten' : 'Neuer Zyklus'}</h1>`, `<form id="zyklusform">
+      <label>Name<input id="z-name" required value="${h(f.name)}"></label>
+      <label>Beginn<input id="z-beginn" type="date" required value="${f.beginn}"></label>
+      <div class="zwei"><label>Wochen ohne Deload<input id="z-wochen" type="number" min="1" max="30" required value="${f.wochen}"></label><label>Trainings pro Woche<input id="z-proWoche" type="number" min="1" max="14" required value="${f.proWoche}"></label></div>
+      <label class="wahl"><input id="z-deload" type="checkbox" ${f.deload ? 'checked' : ''}>Mit Deload als Woche 0 beginnen</label>
+      <div class="zwei" id="deloadwerte" ${f.deload ? '' : 'hidden'}><label>Sätze im Deload, %<input id="z-deloadSaetze" type="number" min="10" max="100" required value="${f.deloadSaetze}"></label><label>Gewicht im Deload, %<input id="z-deloadGewicht" type="number" min="10" max="100" required value="${f.deloadGewicht}"></label></div>
+      <p class="s abstand">Eine Woche zählt ab dem Tag, an dem der Zyklus beginnt. Der Deload füllt sich aus dem Zyklus, der nach Datum davor liegt.</p>
+      <p id="formfehler" class="rot" role="alert"></p><button class="haupt breit">Speichern</button></form>`);
+  },
+
+  uebungen() {
+    const imTraining = !!ort.training;
+    return seite(`${imTraining ? zurueck('training', 'Zurück zum Training') : ''}<h1>${imTraining ? (ort.tausch ? 'Übung tauschen' : 'Übung auswählen') : 'Übungen'}</h1><p>${stand.uebungen.length} Übungen in deiner Liste</p>`,
+      `<input id="suche" type="search" placeholder="Suchen oder neue Übung eingeben" aria-label="Übung suchen" value="${h(suche)}">
+      <div class="gruppen">${['', ...GRUPPEN].map((g) => `<button data-tu="gruppe" data-gruppe="${g}" aria-pressed="${gruppe === g}">${g || 'Alle'}</button>`).join('')}</div>
+      <div id="treffer">${treffer()}</div>`);
+  },
+};
+
+const fertigText = (u) => {
+  const fertig = u.saetze.filter((s) => s.wdh != null).length;
+  return fertig && fertig === u.saetze.length ? 'fertig' : `${fertig} von ${u.saetze.length} Sätzen`;
+};
+function summenText(u, letzte) {
+  const heute = L.summe(u.saetze);
+  if (!heute) return '';
+  if (!letzte) return `Heute ${heute}`;
+  const vorher = L.summe(letzte.saetze), mehr = heute - vorher;
+  if (u.saetze.some((s) => s.wdh == null)) return `Heute ${heute} von ${vorher}`;
+  return `Heute ${heute}, ${mehr > 0 ? `+${mehr}` : mehr < 0 ? `−${-mehr}` : 'gleich'}`;
+}
+function treffer() {
+  const text = suche.trim(), klein = text.toLowerCase();
+  const liste = stand.uebungen
+    .filter((u) => (!gruppe || u.gruppe === gruppe) && u.name.toLowerCase().includes(klein))
+    .sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  const neu = text && !stand.uebungen.some((u) => u.name.toLowerCase() === klein)
+    ? `<div class="neu"><h2>„${h(text)}“ neu anlegen</h2><p class="s">Muskelgruppe wählen:</p><div class="menue">${GRUPPEN.map((g) => `<button data-tu="legeUebungAn" data-gruppe="${g}">${g}</button>`).join('')}</div></div>` : '';
+  return neu + liste.map((u) => ort.training
+    ? `<button class="zeile" data-tu="nimmUebung" data-id="${u.id}"><span><b>${h(u.name)}</b></span><span class="s">${u.gruppe}</span></button>`
+    : `<div class="zeile flach"><span><b>${h(u.name)}</b></span><span class="s">${u.gruppe}${u.eigene ? ', eigene' : ''}</span></div>`).join('');
+}
+
+// --- Zeichnen, Hinweise, Speichern
+function zeichne(nachOben) {
+  const leiste = ort.ansicht === 'zyklus' || (ort.ansicht === 'uebungen' && !ort.training);
+  $('#app').innerHTML = ANSICHTEN[ort.ansicht]() + (leiste
+    ? `<nav><div class="w"><button data-tu="reiter" data-ziel="zyklus" aria-current="${ort.ansicht === 'zyklus'}">Training</button><button data-tu="reiter" data-ziel="uebungen" aria-current="${ort.ansicht === 'uebungen'}">Übungen</button></div></nav>` : '');
+  const woche = $('.wochen [aria-current=true]');
+  if (woche) woche.parentNode.scrollLeft = woche.offsetLeft - woche.parentNode.offsetLeft - 90;
+  if (nachOben) {
+    scrollTo(0, 0);
+    $('#hinweis').hidden = true;
+  }
+  merkeOrt();
+  sichereBald();
+}
+const ORT = 'kraft-ort';
+function merkeOrt() {
+  if (!stand) return;
+  const { ansicht, zyklus, woche, training, zu } = ort;
+  try { localStorage.setItem(ORT, JSON.stringify(ansicht === 'formular' ? { ansicht: 'zyklen' } : { ansicht, zyklus, woche, training, zu })); } catch { /* nur Bequemlichkeit */ }
+}
+function pruefeOrt() {
+  if (ort.training && !training()) ort = { ...ort, ansicht: 'zyklus', training: null };
+  if (ort.ansicht === 'training' && !ort.training) ort.ansicht = 'zyklus';
+  if (!zyklus()) ort = { ansicht: 'zyklen' };
+}
+
+let hinweisZeit, rueckgaengig = null;
+function hinweis(text, vorher) {
+  rueckgaengig = vorher ?? null;
+  $('#hinweis').innerHTML = `<span>${h(text)}</span>${vorher ? '<button data-tu="rueckgaengig">Rückgängig</button>' : ''}`;
+  $('#hinweis').hidden = false;
+  clearTimeout(hinweisZeit);
+  hinweisZeit = setTimeout(() => ($('#hinweis').hidden = true), 6000);
+}
+// Die Übungsliste bleibt draußen: Eine neu angelegte Übung verschwindet durch Rückgängig nicht.
+const merke = (anders) => JSON.stringify({ zyklen: stand.zyklen, trainings: stand.trainings, ort: { ...ort, ...anders } });
+function aendere(text, tu) {
+  const vorher = merke();
+  tu();
+  zeichne();
+  hinweis(text, vorher);
+}
+
+let sichernZeit, fehlversuche = 0;
+function sichereBald(warte = 400) {
+  if (!stand) return;
+  clearTimeout(sichernZeit);
+  sichernZeit = setTimeout(sichere, warte);
+}
+async function sichere() {
+  clearTimeout(sichernZeit);
+  if (!stand) return;
+  if (await speicher.sichere(() => stand)) fehlversuche = 0;
+  else if (stand) sichereBald(Math.min(60000, 4000 * 2 ** fehlversuche++));
+}
+function zeigeSpeichern(zustand, text) {
+  const feld = $('#fehler');
+  feld.hidden = zustand !== 'fehler' && (zustand === 'gespeichert' || feld.hidden);
+  if (zustand === 'fehler') feld.innerHTML = `<span><b>Noch nicht gespeichert.</b> Lass die App offen, ich versuche es weiter.<br><small>${h(/fetch|network/i.test(text) ? 'Keine Verbindung' : text)}</small></span><button data-tu="sichereJetzt">Jetzt</button>`;
+}
+const offen = () => stand && speicher.aenderungen(stand).length > 0;
+
+// --- Aktionen
+const uebungWaehlen = (tausch) => {
+  Object.assign(ort, { ansicht: 'uebungen', tausch });
+  suche = gruppe = '';
+  zeichne(true);
+};
+const vonHand = () => training() && L.vonHandGeaendert(stand, training());
+function verschiebe(element, um) {
+  vonHand();
+  const liste = training().uebungen, i = liste.indexOf(eintragVon(element));
+  [liste[i], liste[i + um]] = [liste[i + um], liste[i]];
+  zeichne();
+}
+const zeigeUebung = (id) => $(`.ex[data-id="${id}"] .titel`)?.scrollIntoView({ block: 'center' });
+function nimmUebung(id) {
+  vonHand();
+  const t = training(), alt = ort.tausch && t.uebungen.find((u) => u.id === ort.tausch);
+  const vorher = merke({ ansicht: 'training', tausch: null });
+  const alterName = alt && uebung(alt.uebung).name;
+  let ziel = alt;
+  if (alt) L.tauscheUebung(stand, t, alt, id);
+  else ziel = L.fuegeUebungHinzu(stand, t, id);
+  Object.assign(ort, { ansicht: 'training', tausch: null, menue: null });
+  zeichne();
+  zeigeUebung(ziel.id);
+  if (alt) hinweis(`${alterName} getauscht gegen ${uebung(id).name}`, vorher);
+}
+
+const AKTIONEN = {
+  gehe({ ziel }) {
+    Object.assign(ort, { ansicht: ziel, tausch: null, menue: null });
+    if (ziel === 'zyklen') ort.archiv = !!zyklus()?.archiviert;
+    if (ziel !== 'training') ort.training = null;
+    zeichne(true);
+  },
+  reiter({ ziel }) { suche = gruppe = ''; Object.assign(ort, { ansicht: ziel, training: null }); zeichne(true); },
+  // Zyklen
+  oeffneZyklus({ id }) { ort = { ansicht: 'zyklus', zyklus: id, woche: L.aktuelleWoche(zyklus(id)) }; zeichne(true); },
+  menue({ id }) { ort.menue = ort.menue === id ? null : id; zeichne(); },
+  archiv() { ort = { ansicht: 'zyklen', archiv: !ort.archiv }; zeichne(true); },
+  archiviere({ id }) {
+    const z = zyklus(id);
+    aendere(z.archiviert ? `${z.name} ist zurück in der Übersicht` : `${z.name} archiviert`, () => { z.archiviert = !z.archiviert; ort.menue = null; });
+  },
+  neuerZyklus() {
+    const letzter = L.nachBeginn(stand).at(-1), heute = L.heute();
+    const beginn = letzter && L.zyklusEnde(letzter) >= heute ? L.plusTage(L.zyklusEnde(letzter), 1) : heute;
+    ort.formular = { name: '', beginn, wochen: letzter?.wochen ?? 5, proWoche: letzter?.proWoche ?? 3, deload: !!letzter, deloadSaetze: letzter?.deloadSaetze ?? 50, deloadGewicht: letzter?.deloadGewicht ?? 90 };
+    ort.ansicht = 'formular';
+    zeichne(true);
+  },
+  bearbeiteZyklus({ id }) { Object.assign(ort, { formular: { ...zyklus(id), von: ort.ansicht }, ansicht: 'formular', menue: null }); zeichne(true); },
+  // Wochen
+  woche({ woche }) { ort.woche = +woche; zeichne(); },
+  kopiere({ woche }) {
+    const z = zyklus();
+    aendere(L.istDeload(z, +woche) ? 'Woche übernommen und reduziert' : 'Woche kopiert, Wiederholungen sind leer', () => { L.kopiereWoche(stand, z, +woche); ort.woche = +woche; });
+  },
+  neuesTraining() {
+    const z = zyklus(), woche = ort.woche;
+    const t = { id: L.neueId(), zyklus: z.id, woche, name: `Training ${L.trainingsIn(stand, z, woche).length + 1}`, datum: L.wochenBeginn(z, woche), erledigt: false, automatisch: false, bemerkung: '', uebungen: [] };
+    stand.trainings.push(t);
+    L.vonHandGeaendert(stand, t);
+    Object.assign(ort, { ansicht: 'training', training: t.id });
+    zeichne(true);
+  },
+  // Training
+  oeffneTraining({ id }) { Object.assign(ort, { ansicht: 'training', training: id }); zeichne(true); },
+  klappe(_, element) { const { id } = eintragVon(element); ort.zu = { ...ort.zu, [id]: !ort.zu?.[id] }; zeichne(); },
+  alleKlappen() {
+    const liste = training().uebungen, zu = !liste.every((u) => ort.zu?.[u.id]);
+    ort.zu = { ...ort.zu, ...Object.fromEntries(liste.map((u) => [u.id, zu])) };
+    ort.menue = null;
+    zeichne();
+  },
+  uebungMenue(_, element) { const { id } = eintragVon(element); ort.menue = ort.menue === id ? null : id; zeichne(); },
+  benchmark(_, element) { vonHand(); const u = eintragVon(element); u.benchmark = !u.benchmark; zeichne(); },
+  hoch: (_, element) => verschiebe(element, -1),
+  runter: (_, element) => verschiebe(element, 1),
+  tausche: (_, element) => uebungWaehlen(eintragVon(element).id),
+  waehleUebung: () => uebungWaehlen(null),
+  entferneUebung(_, element) {
+    const u = eintragVon(element);
+    aendere(`${uebung(u.uebung).name} entfernt`, () => { vonHand(); const t = training(); t.uebungen = t.uebungen.filter((x) => x !== u); });
+  },
+  neuerSatz(_, element) { vonHand(); const u = eintragVon(element); u.saetze.push({ id: L.neueId(), wdh: null, kg: u.saetze.at(-1)?.kg ?? null, rpe: null }); zeichne(); },
+  entferneSatz({ satz }, element) { const u = eintragVon(element); aendere('Satz entfernt', () => { vonHand(); u.saetze.splice(+satz, 1); }); },
+  schliesseAb() {
+    const t = training();
+    vonHand();
+    if (t.erledigt) { t.erledigt = false; zeichne(); return; }
+    const vorher = merke(), leer = t.uebungen.flatMap((u) => u.saetze).filter((s) => s.wdh == null).length;
+    t.erledigt = true;
+    Object.assign(ort, { ansicht: 'zyklus', training: null, menue: null });
+    zeichne(true);
+    hinweis(`${t.name} erledigt${leer ? `, ${leer} ${leer > 1 ? 'Sätze' : 'Satz'} ohne Wiederholungen` : ''}`, vorher);
+  },
+  loescheTraining() {
+    const t = training();
+    aendere(`${t.name} gelöscht`, () => { vonHand(); stand.trainings = stand.trainings.filter((x) => x !== t); Object.assign(ort, { ansicht: 'zyklus', training: null }); });
+  },
+  // Übungsliste
+  gruppe({ gruppe: g }) { gruppe = g; zeichne(); },
+  legeUebungAn({ gruppe: g }) {
+    const u = { id: L.neueId(), name: suche.trim(), gruppe: g, eigene: true };
+    stand.uebungen.push(u);
+    suche = '';
+    if (ort.training) nimmUebung(u.id);
+    else { zeichne(); hinweis(`${u.name} angelegt`); }
+  },
+  nimmUebung: ({ id }) => nimmUebung(id),
+  // Allgemein
+  rueckgaengig() {
+    if (!rueckgaengig) return;
+    const vorher = JSON.parse(rueckgaengig);
+    Object.assign(stand, { zyklen: vorher.zyklen, trainings: vorher.trainings });
+    ort = vorher.ort;
+    rueckgaengig = null;
+    zeichne();
+    $('#hinweis').hidden = true;
+  },
+  sichereJetzt: () => sichere(),
+  async abmelden() {
+    await sichere();
+    if (offen()) return hinweis('Bitte erst abmelden, wenn alles gespeichert ist');
+    zeigeAnmeldung();
+    await db.auth.signOut({ scope: 'local' });
+  },
+};
+
+// --- Eingaben
+document.addEventListener('input', ({ target: feld }) => {
+  const d = feld.dataset;
+  if (feld.id === 'suche') { suche = feld.value; $('#treffer').innerHTML = treffer(); return; }
+  if (feld.id === 'z-deload') { $('#deloadwerte').hidden = !feld.checked; return; }
+  if (d.training) {
+    training()[d.training] = feld.value;
+    if (d.training === 'name') $('#t-titel').textContent = feld.value || 'Training';
+  } else if ('notiz' in d) eintragVon(feld).bemerkung = feld.value;
+  else if (d.feld) {
+    const u = eintragVon(feld), zahl = L.liesZahl(d.feld, feld.value);
+    feld.classList.toggle('falsch', zahl === undefined);
+    feld.setAttribute('aria-invalid', zahl === undefined);
+    if (zahl === undefined) return; // der letzte gültige Wert bleibt
+    u.saetze[d.satz][d.feld] = zahl;
+    const kasten = feld.closest('.ex');
+    kasten.querySelector('[data-summe]').textContent = summenText(u, L.letzteWerte(stand, training(), u.uebung));
+    kasten.querySelector('[data-fertig]').textContent = fertigText(u);
+  } else return;
+  vonHand();
+  sichereBald();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || !e.target.dataset?.feld) return;
+  e.preventDefault();
+  const felder = [...document.querySelectorAll('.inhalt:not([hidden]) .saetze input')];
+  felder[felder.indexOf(e.target) + 1]?.focus();
+});
+document.addEventListener('focusin', ({ target }) => { if (target.dataset?.feld) target.select(); });
+
+document.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (e.target.id === 'anmeldung') {
+    const knopf = e.target.querySelector('button');
+    knopf.disabled = true;
+    const { error } = await db.auth.signInWithPassword({ email: $('#a-mail').value.trim(), password: $('#a-passwort').value });
+    knopf.disabled = false;
+    if (error) $('#formfehler').textContent = error.code === 'invalid_credentials' ? 'E-Mail oder Passwort stimmt nicht.' : `Anmelden hat nicht geklappt: ${error.message}`;
+    else await starte();
+    return;
+  }
+  const wert = (name) => $(`#z-${name}`), id = ort.formular.id, vorher = merke({ ansicht: ort.formular.von ?? 'zyklen' });
+  const ergebnis = L.speichereZyklus(stand, id, {
+    name: wert('name').value.trim(), beginn: wert('beginn').value, wochen: +wert('wochen').value, proWoche: +wert('proWoche').value,
+    deload: wert('deload').checked, deloadSaetze: +wert('deloadSaetze').value, deloadGewicht: +wert('deloadGewicht').value,
+  });
+  if (ergebnis.fehler) { $('#formfehler').textContent = ergebnis.fehler; return; }
+  const z = ergebnis.zyklus;
+  ort = { ansicht: 'zyklus', zyklus: z.id, woche: id && ort.zyklus === id && ort.woche != null ? ort.woche : id ? L.aktuelleWoche(z) : L.ersteWoche(z) };
+  zeichne(true);
+  hinweis(`Zyklus gespeichert${ergebnis.verschoben ? ', spätere Zyklen verschoben' : ''}`, vorher);
+});
+
+// --- Tippen, Halten und Ziehen
+const HALTBAR = '.ex .titel, .zyklus .zeile';
+let halten = null, ziehen = null, klickSperre = false;
+document.addEventListener('pointerdown', (e) => {
+  const knopf = e.target.closest(HALTBAR);
+  if (!knopf || e.button || ziehen) return;
+  clearTimeout(halten?.zeit);
+  halten = { x: e.clientX, y: e.clientY, zeit: setTimeout(() => {
+    const { y } = halten;
+    halten = null;
+    navigator.vibrate?.(15);
+    if (knopf.closest('.zyklus')) { klickSperre = true; ort.menue = knopf.dataset.id; zeichne(); } else beginneZiehen(knopf.closest('.ex'), y);
+  }, 400) };
+});
+function beginneZiehen(kasten, y) {
+  const liste = $('#uebungen');
+  if (liste.children.length < 2) return;
+  document.activeElement?.blur();
+  klickSperre = true;
+  liste.classList.add('sortieren'); // klappt alle zu
+  kasten.classList.add('gezogen');
+  ziehen = { kasten, liste, y };
+  scrollBy(0, kasten.getBoundingClientRect().top + 30 - y);
+  ordne();
+  ziehen.takt = setInterval(() => {
+    const schritt = ziehen.y < 90 ? -8 : ziehen.y > innerHeight - 90 ? 8 : 0;
+    if (schritt) { scrollBy(0, schritt); ordne(); }
+  }, 16);
+}
+function ordne() {
+  const { kasten, liste, y } = ziehen;
+  const mitte = (el) => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; };
+  kasten.style.transform = '';
+  while (kasten.previousElementSibling && y < mitte(kasten.previousElementSibling)) liste.insertBefore(kasten, kasten.previousElementSibling);
+  while (kasten.nextElementSibling && y > mitte(kasten.nextElementSibling)) liste.insertBefore(kasten.nextElementSibling, kasten);
+  kasten.style.transform = `translateY(${y - 30 - kasten.getBoundingClientRect().top}px)`;
+}
+function lasseLos(uebernehmen) {
+  clearTimeout(halten?.zeit);
+  halten = null;
+  if (klickSperre) setTimeout(() => (klickSperre = false), 80);
+  if (!ziehen) return;
+  const { kasten, liste, takt } = ziehen, folge = [...liste.children].map((el) => el.dataset.id), t = training();
+  clearInterval(takt);
+  ziehen = null;
+  if (uebernehmen && folge.some((id, i) => id !== t.uebungen[i].id)) {
+    vonHand();
+    t.uebungen.sort((a, b) => folge.indexOf(a.id) - folge.indexOf(b.id));
+  }
+  zeichne();
+  zeigeUebung(kasten.dataset.id);
+}
+document.addEventListener('pointermove', (e) => {
+  if (halten && Math.hypot(e.clientX - halten.x, e.clientY - halten.y) > 9) { clearTimeout(halten.zeit); halten = null; }
+  if (ziehen) { ziehen.y = e.clientY; ordne(); }
+});
+document.addEventListener('pointerup', () => lasseLos(true));
+document.addEventListener('pointercancel', () => lasseLos(false));
+document.addEventListener('touchmove', (e) => { if (ziehen && e.cancelable) e.preventDefault(); }, { passive: false });
+document.addEventListener('contextmenu', (e) => { if (e.target.closest(HALTBAR)) e.preventDefault(); });
+document.addEventListener('click', (e) => {
+  if (klickSperre) { klickSperre = false; e.preventDefault(); return; }
+  const knopf = e.target.closest('[data-tu]');
+  if (knopf && !knopf.disabled) AKTIONEN[knopf.dataset.tu](knopf.dataset, knopf);
+});
+
+// --- Start, Wiederkommen, Verlassen
+function zeigeAnmeldung(text = '') {
+  stand = null;
+  ort = { ansicht: 'anmelden' };
+  zeichne(true);
+  $('#fehler').hidden = true;
+  $('#formfehler').textContent = text;
+}
+async function starte() {
+  try {
+    const { data: { session } } = await db.auth.getSession();
+    if (!session) return zeigeAnmeldung();
+    const { data: athlet, error } = await db.rpc('mein_athlet');
+    if (error) throw error;
+    if (athlet == null) {
+      await db.auth.signOut({ scope: 'local' });
+      return zeigeAnmeldung('Dieses Konto hat keinen Zugriff auf die Trainingsdaten.');
+    }
+    stand = await speicher.lade();
+    zuletztGeladen = Date.now();
+    try { ort = JSON.parse(localStorage.getItem(ORT)) ?? { ansicht: 'zyklen' }; } catch { ort = { ansicht: 'zyklen' }; }
+    pruefeOrt();
+    zeichne(true);
+  } catch (fehler) {
+    $('#app').innerHTML = seite('<h1>Kraft</h1>', `<div class="leer"><h2>Die Daten sind gerade nicht erreichbar</h2><p class="s">${h(fehler.message)}</p></div><button class="haupt breit" data-tu="neuLaden">Noch einmal versuchen</button>`);
+  }
+}
+AKTIONEN.neuLaden = () => starte();
+
+// Nach einer Pause neu laden, damit Änderungen vom Rechner oder vom Coach ankommen
+async function ladeNeu() {
+  if (!stand || offen() || Date.now() - zuletztGeladen < 60000 || ort.ansicht === 'formular' || ziehen) return;
+  const vorher = JSON.stringify(stand);
+  try {
+    const neu = await new Speicher(db).lade();
+    if (!stand || JSON.stringify(stand) !== vorher || speicher.lauf) return; // inzwischen wurde etwas eingegeben
+    zuletztGeladen = Date.now();
+    if (JSON.stringify(neu) === vorher) return;
+    speicher.uebernimm(neu);
+    stand = neu;
+    pruefeOrt();
+    zeichne();
+  } catch { /* der alte Stand bleibt, beim nächsten Mal wieder */ }
+}
+// Die Anmeldung ist abgelaufen. Ist noch etwas offen, bleibt es mit der roten Meldung stehen.
+db.auth.onAuthStateChange((ereignis) => {
+  if (ereignis === 'SIGNED_OUT' && stand && !offen()) zeigeAnmeldung('Bitte melde dich neu an.');
+});
+document.addEventListener('visibilitychange', () => (document.hidden ? sichere() : ladeNeu()));
+addEventListener('online', sichere);
+addEventListener('beforeunload', (e) => { if (offen()) e.preventDefault(); });
+
+starte();
