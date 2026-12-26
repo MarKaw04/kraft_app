@@ -95,7 +95,7 @@ const ANSICHTEN = {
     const berechnet = deload && quelle && liste.length && liste.every((t) => t.automatisch);
     return seite(`${zurueck('zyklen', z.archiviert ? 'Archiv' : 'Zyklen')}<div class="reihe"><h1 class="klein">${h(z.name)}</h1><button data-tu="bearbeiteZyklus" data-id="${z.id}">Bearbeiten</button></div>
       <p>${wochenName(z, w)}, ${datum(L.wochenBeginn(z, w))} bis ${datum(L.plusTage(L.wochenBeginn(z, w), 6))}</p><div class="wochen">${wochen}</div>`,
-      (liste.map((t) => `<button class="zeile" data-tu="oeffneTraining" data-id="${t.id}">${punkt(t.erledigt)}<span><b>${h(t.name)}</b><span class="s">${t.uebungen.map((u) => h(uebung(u.uebung)?.name)).join(', ') || 'noch keine Übungen'}</span></span><span class="s">${datum(t.datum)}</span>${PFEIL}</button>`).join('')
+      (liste.map((t) => `<button class="zeile" data-tu="oeffneTraining" data-id="${t.id}">${punkt(t.erledigt)}<span><b>${h(t.name)}</b>${t.uebungen.length ? '' : '<span class="s">noch keine Übungen</span>'}</span><span class="s">${datum(t.datum)}</span>${PFEIL}</button>`).join('')
         || `<div class="leer"><h2>Noch kein Training in dieser Woche</h2><p class="s">${quelle ? 'Übernimm eine frühere Woche oder leg ein neues an.' : 'Leg das erste an.'}</p></div>`)
       + (!liste.length && quelle ? `<button class="haupt breit" data-tu="kopiere" data-woche="${w}">${quellenName} übernehmen${deload ? ' und reduzieren' : ''}</button>` : '')
       + `<button class="breit ${liste.length || quelle ? '' : 'haupt'}" data-tu="neuesTraining">Training hinzufügen</button>`
