@@ -40,7 +40,9 @@ const HAKEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l5 5L20
 const PFEIL = '<svg class="pfeil" width="12" height="18" viewBox="0 0 12 18" aria-hidden="true"><path d="M2 2l7 7-7 7"/></svg>';
 const LINKS = '<svg width="12" height="18" viewBox="0 0 12 18" fill="none" stroke="currentColor" stroke-width="3" style="flex:none" aria-hidden="true"><path d="M10 2L3 9l7 7"/></svg>';
 const punkt = (an) => `<span class="punkt ${an ? 'an' : ''}">${an ? HAKEN : ''}</span>`;
-const zurueck = (ansicht, text) => `<button class="zurueck" data-tu="gehe" data-ziel="${ansicht}">${LINKS}${h(text)}</button>`;
+const FEEDBACK = '<button data-tu="oeffneFeedback">Feedback</button>';
+const oben = (knopf) => `<div class="reihe oben">${knopf}${FEEDBACK}</div>`;
+const zurueck = (ansicht, text) => oben(`<button class="zurueck" data-tu="gehe" data-ziel="${ansicht}">${LINKS}${h(text)}</button>`);
 const seite = (kopf, inhalt) => `<header><div class="w">${kopf}</div></header><main class="w">${inhalt}</main>`;
 
 // --- Ansichten
@@ -66,7 +68,7 @@ const ANSICHTEN = {
     }).join('');
     const leer = `<div class="leer"><h2>${archiv ? 'Das Archiv ist leer' : 'Noch kein Zyklus'}</h2>${archiv ? '' : '<p class="s">Leg deinen ersten Trainingszyklus an.</p>'}</div>`;
     return seite(
-      (archiv ? `<button class="zurueck" data-tu="archiv">${LINKS}Zyklen</button>` : '') + `<div class="reihe"><h1>${archiv ? 'Archiv' : 'Zyklen'}</h1>${archiv ? '' : '<button data-tu="oeffneGewicht">Gewicht</button>'}</div>`,
+      (archiv ? oben(`<button class="zurueck" data-tu="archiv">${LINKS}Zyklen</button>`) : '') + `<div class="reihe"><h1>${archiv ? 'Archiv' : 'Zyklen'}</h1>${archiv ? '' : `<span><button data-tu="oeffneGewicht">Gewicht</button> ${FEEDBACK}</span>`}</div>`,
       (karten || leer) + (archiv ? '' : `<button class="haupt breit" data-tu="neuerZyklus">Neuer Zyklus</button>
         ${imArchiv ? `<button class="breit" data-tu="archiv">Archiv öffnen (${imArchiv})</button>` : ''}
         <button class="breit schlicht" data-tu="abmelden">Abmelden</button>`));
@@ -151,7 +153,7 @@ const ANSICHTEN = {
 
   uebungen() {
     const imTraining = !!ort.training;
-    return seite(`${imTraining ? zurueck('training', 'Zurück zum Training') : ''}<h1>${imTraining ? (ort.tausch ? 'Übung tauschen' : 'Übung auswählen') : 'Übungen'}</h1><p>${stand.uebungen.length} Übungen in deiner Liste</p>`,
+    return seite(`${imTraining ? zurueck('training', 'Zurück zum Training') : oben('<span></span>')}<h1>${imTraining ? (ort.tausch ? 'Übung tauschen' : 'Übung auswählen') : 'Übungen'}</h1><p>${stand.uebungen.length} Übungen in deiner Liste</p>`,
       `<input id="suche" type="search" placeholder="Suchen oder neue Übung eingeben" aria-label="Übung suchen" value="${h(suche)}">
       <div class="gruppen">${['', ...GRUPPEN].map((g) => `<button data-tu="gruppe" data-gruppe="${g}" aria-pressed="${gruppe === g}">${g || 'Alle'}</button>`).join('')}</div>
       <div id="treffer">${treffer()}</div>`);
@@ -242,6 +244,43 @@ async function speichereGewicht(knopf) {
     ladeTag();
     ladeWochen();
   } catch (fehler) { gewichtFehler('Speichern', fehler); } finally { knopf.disabled = false; }
+}
+
+// --- Feedback: liegt als Fenster über der Seite, darunter bleibt alles, wie es war
+function ortName() {
+  const z = zyklus();
+  switch (ort.ansicht) {
+    case 'zyklen': return ort.archiv ? 'Archiv' : 'Zyklen';
+    case 'zyklus': return `${z.name}, ${wochenName(z, ort.woche)}`;
+    case 'training': return `Training ${training().name}, ${wochenName(z, training().woche)}`;
+    case 'formular': return ort.formular.id ? 'Zyklus bearbeiten' : 'Neuer Zyklus';
+    case 'uebungen': return ort.training ? `Übung auswählen, Training ${training().name}` : 'Übungen';
+    default: return 'Gewicht';
+  }
+}
+async function oeffneFeedback() {
+  const feld = $('#f-text'), liste = $('#f-offen');
+  if (!feld.value.trim()) $('#f-ort').textContent = ortName(); // ein angefangener Text behält seine Stelle
+  $('#f-fehler').textContent = '';
+  liste.innerHTML = '<p class="s">Lädt …</p>';
+  $('#feedback').showModal();
+  feld.focus();
+  const { data, error } = await db.from('kraft_feedback').select('*').eq('status', 'offen').order('id', { ascending: false });
+  liste.innerHTML = error
+    ? `<p class="rot">Laden hat nicht geklappt: ${h(fehlerText(error.message))}</p>`
+    : data.map((f) => `<div class="punktzeile"><p>${h(f.text)}</p><p class="s">${h(f.ort)}, ${new Date(f.angelegt).toLocaleDateString('de-DE', KURZ)}${f.ticket ? `, Ticket ${f.ticket}` : ''}</p></div>`).join('') || '<p class="s">Nichts offen</p>';
+}
+async function speichereFeedback(knopf) {
+  const feld = $('#f-text'), text = feld.value.trim();
+  if (!text) { $('#f-fehler').textContent = 'Bitte schreib zuerst, was dir aufgefallen ist.'; return; }
+  knopf.disabled = true;
+  $('#f-fehler').textContent = '';
+  const { error } = await db.from('kraft_feedback').insert({ text, ort: $('#f-ort').textContent });
+  knopf.disabled = false;
+  if (error) { $('#f-fehler').textContent = `Speichern hat nicht geklappt: ${fehlerText(error.message)}. Dein Text bleibt hier stehen.`; return; }
+  feld.value = '';
+  $('#feedback').close();
+  hinweis('Feedback gespeichert');
 }
 
 // --- Zeichnen, Hinweise, Speichern
@@ -423,6 +462,8 @@ const AKTIONEN = {
   },
   nimmUebung: ({ id }) => nimmUebung(id),
   // Allgemein
+  oeffneFeedback: () => oeffneFeedback(),
+  schliesseFeedback: () => $('#feedback').close(),
   rueckgaengig() {
     if (!rueckgaengig) return;
     const vorher = JSON.parse(rueckgaengig);
@@ -484,6 +525,7 @@ document.addEventListener('submit', async (e) => {
     else await starte();
     return;
   }
+  if (e.target.id === 'feedbackform') return speichereFeedback(e.submitter);
   if (e.target.id === 'gewichtform') return speichereGewicht(e.submitter);
   const wert = (name) => $(`#z-${name}`), id = ort.formular.id, vorher = merke({ ansicht: ort.formular.von ?? 'zyklen' });
   const ergebnis = L.speichereZyklus(stand, id, {

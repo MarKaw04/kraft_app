@@ -75,3 +75,6 @@ button[aria-pressed=true][data-tu=waageTag]{background:var(--top);border-color:v
 #g-lb{font:700 25px/1 "Barlow Condensed",sans-serif}
 table{width:100%;border-collapse:collapse;margin-top:8px;font:700 15px/1.2 "Barlow Condensed",sans-serif;text-align:center}
 th{color:var(--soft)}td,th{padding:8px 0;border-bottom:1px solid var(--line)}
+header .reihe:has(>span){flex-wrap:wrap}header .reihe>span{display:flex;gap:8px;flex:none}header .oben{align-items:flex-start}header .oben>:first-child{flex:0 1 auto}
+dialog{width:100%;height:100%;max-width:none;max-height:none;border:0;padding:0;background:var(--bg);color:var(--ink)}
+.punktzeile{padding:10px 0;border-bottom:1px solid var(--line)}.punktzeile p{overflow-wrap:anywhere;white-space:pre-line}

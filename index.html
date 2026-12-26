@@ -15,6 +15,12 @@
 <body>
 <div id="fehler" role="alert" hidden></div>
 <div id="app"><p class="leer">Lädt …</p></div>
+<dialog id="feedback" aria-labelledby="f-titel">
+<header><div class="w"><button class="zurueck" data-tu="schliesseFeedback">Schließen</button><h1 id="f-titel">Feedback</h1><p>Zu: <span id="f-ort"></span></p></div></header>
+<main class="w"><form id="feedbackform"><label>Was ist dir aufgefallen?<textarea id="f-text" rows="5"></textarea></label>
+<p id="f-fehler" class="rot" role="alert"></p><button class="haupt breit">Speichern</button></form>
+<h2 class="abstand">Noch offen</h2><div id="f-offen"></div></main>
+</dialog>
 <div id="hinweis" role="status" hidden></div>
 <script src="bibliothek/supabase-js-2.120.0.js"></script>
 <script type="module" src="app.js"></script>
