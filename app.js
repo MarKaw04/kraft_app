@@ -344,6 +344,20 @@ function aendere(text, tu) {
   hinweis(text, vorher);
 }
 
+// Fragt nach, bevor Eingetragenes verloren geht. Alles außer „Löschen“ heißt nein.
+function frageNach(titel, text) {
+  const fenster = $('#frage');
+  $('#q-titel').textContent = titel;
+  $('#q-text').textContent = text;
+  fenster.returnValue = '';
+  fenster.showModal();
+  return new Promise((fertig) => fenster.addEventListener('close', () => fertig(fenster.returnValue === 'ja' && !!stand), { once: true }));
+}
+const eingetragen = (uebungen) => {
+  const n = uebungen.flatMap((u) => u.saetze).filter((s) => s.wdh != null).length;
+  return n && `${n} ${n === 1 ? 'eingetragener Satz' : 'eingetragene Sätze'}`;
+};
+
 let sichernZeit, fehlversuche = 0;
 function sichereBald(warte = 400) {
   if (!stand) return;
@@ -447,12 +461,17 @@ const AKTIONEN = {
   runter: (_, element) => verschiebe(element, 1),
   tausche: (_, element) => uebungWaehlen(eintragVon(element).id),
   waehleUebung: () => uebungWaehlen(null),
-  entferneUebung(_, element) {
-    const u = eintragVon(element);
-    aendere(`${uebung(u.uebung).name} entfernt`, () => { vonHand(); const t = training(); t.uebungen = t.uebungen.filter((x) => x !== u); });
+  async entferneUebung(_, element) {
+    const u = eintragVon(element), { name } = uebung(u.uebung), verloren = eingetragen([u]);
+    if (verloren && !(await frageNach(`${name} entfernen?`, `Darin: ${verloren}.`))) return;
+    aendere(`${name} entfernt`, () => { vonHand(); const t = training(); t.uebungen = t.uebungen.filter((x) => x !== u); });
   },
   neuerSatz(_, element) { vonHand(); const u = eintragVon(element); u.saetze.push({ id: L.neueId(), wdh: null, kg: u.saetze.at(-1)?.kg ?? null, rpe: null }); zeichne(); },
-  entferneSatz({ satz }, element) { const u = eintragVon(element); aendere('Satz entfernt', () => { vonHand(); u.saetze.splice(+satz, 1); }); },
+  async entferneSatz({ satz }, element) {
+    const u = eintragVon(element), { wdh, kg } = u.saetze[satz];
+    if (wdh != null && !(await frageNach(`Satz ${+satz + 1} löschen?`, `${uebung(u.uebung).name}: ${wdh} Wiederholungen${kg ? ` mit ${komma(kg)} kg` : ''}.`))) return;
+    aendere('Satz entfernt', () => { vonHand(); u.saetze.splice(+satz, 1); });
+  },
   schliesseAb() {
     const t = training();
     vonHand();
@@ -463,8 +482,10 @@ const AKTIONEN = {
     zeichne(true);
     hinweis(`${t.name} erledigt${leer ? `, ${leer} ${leer > 1 ? 'Sätze' : 'Satz'} ohne Wiederholungen` : ''}`, vorher);
   },
-  loescheTraining() {
-    const t = training();
+  async loescheTraining() {
+    const t = training(), n = t.uebungen.length;
+    const inhalt = [n && `${n} ${n === 1 ? 'Übung' : 'Übungen'}`, eingetragen(t.uebungen)].filter(Boolean).join(' und ');
+    if (!(await frageNach(`Training ${t.name} löschen?`, inhalt ? `Darin: ${inhalt}.` : 'Es ist noch leer.'))) return;
     aendere(`${t.name} gelöscht`, () => { vonHand(); stand.trainings = stand.trainings.filter((x) => x !== t); Object.assign(ort, { ansicht: 'zyklus', training: null }); });
   },
   // Übungsliste
@@ -537,6 +558,7 @@ document.addEventListener('keydown', (e) => {
 document.addEventListener('focusin', ({ target }) => { if (target.dataset?.feld || target.id === 'g-wert') target.select(); });
 
 document.addEventListener('submit', async (e) => {
+  if (e.target.method === 'dialog') return; // schließt nur das Fenster
   e.preventDefault();
   if (e.target.id === 'anmeldung') {
     const knopf = e.target.querySelector('button');
@@ -685,11 +707,11 @@ AKTIONEN.neuLaden = () => starte();
 
 // Nach einer Pause neu laden, damit Änderungen vom Rechner oder vom Coach ankommen
 async function ladeNeu() {
-  if (!stand || offen() || Date.now() - zuletztGeladen < 60000 || ['formular', 'passwort'].includes(ort.ansicht) || ziehen) return;
+  if (!stand || offen() || Date.now() - zuletztGeladen < 60000 || ['formular', 'passwort'].includes(ort.ansicht) || ziehen || $('#frage').open) return;
   const vorher = JSON.stringify(stand);
   try {
     const neu = await new Speicher(db).lade();
-    if (!stand || JSON.stringify(stand) !== vorher || speicher.lauf) return; // inzwischen wurde etwas eingegeben
+    if (!stand || JSON.stringify(stand) !== vorher || speicher.lauf || $('#frage').open) return; // inzwischen wurde etwas eingegeben
     zuletztGeladen = Date.now();
     if (JSON.stringify(neu) === vorher) return;
     speicher.uebernimm(neu);

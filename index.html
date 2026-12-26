@@ -21,6 +21,10 @@
 <p id="f-fehler" class="rot" role="alert"></p><button class="haupt breit">Speichern</button></form>
 <h2 class="abstand">Noch offen</h2><div id="f-offen"></div></main>
 </dialog>
+<dialog id="frage" aria-labelledby="q-titel" aria-describedby="q-text"><form method="dialog">
+<h2 id="q-titel"></h2><p id="q-text"></p>
+<div class="zwei"><button value="nein" autofocus>Abbrechen</button><button value="ja" class="gefahr">Löschen</button></div>
+</form></dialog>
 <div id="hinweis" role="status" hidden></div>
 <script src="bibliothek/supabase-js-2.120.0.js"></script>
 <script type="module" src="app.js"></script>

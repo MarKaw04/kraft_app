@@ -78,3 +78,5 @@ th{color:var(--soft)}td,th{padding:8px 0;border-bottom:1px solid var(--line)}
 header .reihe:has(>span){flex-wrap:wrap}header .reihe>span{display:flex;gap:8px;flex:none}header .oben{align-items:flex-start}header .oben>:first-child{flex:0 1 auto}
 dialog{width:100%;height:100%;max-width:none;max-height:none;border:0;padding:0;background:var(--bg);color:var(--ink)}
 .punktzeile{padding:10px 0;border-bottom:1px solid var(--line)}.punktzeile p{overflow-wrap:anywhere;white-space:pre-line}
+#frage{width:min(360px,calc(100% - 32px));height:max-content;margin:auto;border-radius:16px;padding:20px}#frage::backdrop{background:#0009}
+#frage p{margin:8px 0 18px}#frage button{min-height:50px}.gefahr{background:var(--redbg);border-color:var(--red);color:var(--red)}
