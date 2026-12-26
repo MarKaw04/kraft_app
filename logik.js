@@ -180,14 +180,14 @@ export function speichereZyklus(stand, id, werte) {
   return { zyklus: alt, verschoben: versatz !== 0 && spaetere.length > 0 };
 }
 
-// --- Eingabe eines Satzes: Zahl, null für leer oder undefined für ungültig
-const GRENZEN = { wdh: [0, 1000], kg: [0, 2000], rpe: [1, 10] };
+// --- Eingaben lesen: Zahl, null für leer oder undefined für ungültig
+const GRENZEN = { wdh: [0, 1000], kg: [0, 2000], rpe: [1, 10], lb: [67, 440] };
 export function liesZahl(feld, text) {
   const roh = text.trim().replace(',', '.');
   if (roh === '') return null;
   const zahl = /^\d+(\.\d*)?$/.test(roh) ? Number(roh) : NaN;
   const [von, bis] = GRENZEN[feld];
-  const stellen = { wdh: 1, kg: 100, rpe: 10 }[feld];
+  const stellen = { wdh: 1, kg: 100, rpe: 10, lb: 10 }[feld];
   const passt = zahl >= von && zahl <= bis && Math.abs(zahl * stellen - Math.round(zahl * stellen)) < 1e-6;
   return passt ? zahl : undefined;
 }
