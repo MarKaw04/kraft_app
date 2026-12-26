@@ -137,6 +137,7 @@ const ANSICHTEN = {
     const f = ort.formular;
     return seite(`${zurueck(f.id && f.von === 'zyklus' ? 'zyklus' : 'zyklen', 'Abbrechen')}<h1>${f.id ? 'Zyklus bearbeiten' : 'Neuer Zyklus'}</h1>`, `<form id="zyklusform">
       <label>Name<input id="z-name" required value="${h(f.name)}"></label>
+      <label>Beschreibung<textarea id="z-beschreibung" rows="3">${h(f.beschreibung)}</textarea></label>
       <label>Beginn<input id="z-beginn" type="date" required value="${f.beginn}"></label>
       <div class="zwei"><label>Wochen ohne Deload<input id="z-wochen" type="number" min="1" max="30" required value="${f.wochen}"></label><label>Trainings pro Woche<input id="z-proWoche" type="number" min="1" max="14" required value="${f.proWoche}"></label></div>
       <label class="wahl"><input id="z-deload" type="checkbox" ${f.deload ? 'checked' : ''}>Mit Deload als Woche 0 beginnen</label>
@@ -441,7 +442,7 @@ const AKTIONEN = {
   neuerZyklus() {
     const letzter = L.nachBeginn(stand).at(-1), heute = L.heute();
     const beginn = letzter && L.zyklusEnde(letzter) >= heute ? L.plusTage(L.zyklusEnde(letzter), 1) : heute;
-    ort.formular = { name: '', beginn, wochen: letzter?.wochen ?? 5, proWoche: letzter?.proWoche ?? 3, deload: !!letzter, deloadSaetze: letzter?.deloadSaetze ?? 50, deloadGewicht: letzter?.deloadGewicht ?? 90 };
+    ort.formular = { name: '', beschreibung: '', beginn, wochen: letzter?.wochen ?? 5, proWoche: letzter?.proWoche ?? 3, deload: !!letzter, deloadSaetze: letzter?.deloadSaetze ?? 50, deloadGewicht: letzter?.deloadGewicht ?? 90 };
     ort.ansicht = 'formular';
     zeichne(true);
   },
@@ -599,7 +600,7 @@ document.addEventListener('submit', async (e) => {
   if (e.target.id === 'passwortform') return aenderePasswort(e.submitter);
   const wert = (name) => $(`#z-${name}`), id = ort.formular.id, vorher = merke({ ansicht: ort.formular.von ?? 'zyklen' });
   const ergebnis = L.speichereZyklus(stand, id, {
-    name: wert('name').value.trim(), beginn: wert('beginn').value, wochen: +wert('wochen').value, proWoche: +wert('proWoche').value,
+    name: wert('name').value.trim(), beschreibung: wert('beschreibung').value.trim(), beginn: wert('beginn').value, wochen: +wert('wochen').value, proWoche: +wert('proWoche').value,
     deload: wert('deload').checked, deloadSaetze: +wert('deloadSaetze').value, deloadGewicht: +wert('deloadGewicht').value,
   });
   if (ergebnis.fehler) { $('#formfehler').textContent = ergebnis.fehler; return; }

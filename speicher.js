@@ -10,7 +10,7 @@ export function alsZeilen(stand) {
     zeilen.uebungen.push({ id: u.id, name: u.name, muskelgruppe: u.gruppe, eigene: u.eigene });
   for (const z of stand.zyklen)
     zeilen.kraft_zyklen.push({
-      id: z.id, name: z.name, beginn: z.beginn, wochen: z.wochen, pro_woche: z.proWoche, deload: z.deload,
+      id: z.id, name: z.name, beschreibung: z.beschreibung || null, beginn: z.beginn, wochen: z.wochen, pro_woche: z.proWoche, deload: z.deload,
       deload_saetze: z.deloadSaetze, deload_gewicht: z.deloadGewicht, archiviert: z.archiviert,
     });
   for (const t of stand.trainings) {
@@ -43,7 +43,7 @@ export function ausZeilen(zeilen) {
   return {
     uebungen: zeilen.uebungen.map((u) => ({ id: u.id, name: u.name, gruppe: u.muskelgruppe, eigene: u.eigene })),
     zyklen: zeilen.kraft_zyklen.map((z) => ({
-      id: z.id, name: z.name, beginn: z.beginn, wochen: z.wochen, proWoche: z.pro_woche, deload: z.deload,
+      id: z.id, name: z.name, beschreibung: z.beschreibung ?? '', beginn: z.beginn, wochen: z.wochen, proWoche: z.pro_woche, deload: z.deload,
       deloadSaetze: z.deload_saetze, deloadGewicht: z.deload_gewicht, archiviert: z.archiviert,
     })),
     trainings: zeilen.kraft_trainings.map((t) => ({
