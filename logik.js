@@ -69,6 +69,35 @@ export function letzteWerte(stand, training, uebung) {
 }
 const gewichtAusVorwoche = (letzte, i) => (letzte?.saetze[i] ?? letzte?.saetze.at(-1))?.kg ?? null;
 
+// Sätze, deren Gewicht nicht zur Vorwoche passt. Ohne Gewicht eingetragen zählt als 0.
+export function abweichungen(letzte, saetze) {
+  if (!letzte) return [];
+  return saetze
+    .map((s, i) => ({ satz: i, kg: s.kg, vorher: gewichtAusVorwoche(letzte, i) ?? 0 }))
+    .filter((x) => x.kg != null && x.kg !== x.vorher);
+}
+
+// --- Benchmark eines Zyklus: höchstes Gewicht, dann die meisten Wiederholungen damit, dann insgesamt
+function leistung(saetze) {
+  const kg = Math.max(...saetze.map((s) => s.kg ?? 0));
+  return [kg, summe(saetze.filter((s) => (s.kg ?? 0) === kg)), summe(saetze)];
+}
+function istBesser(a, b) {
+  const x = leistung(a.saetze), y = leistung(b.saetze), i = x.findIndex((wert, k) => wert !== y[k]);
+  return i >= 0 && x[i] > y[i];
+}
+// Bester Wert in diesem Zyklus vor dieser Woche und im letzten Zyklus, in dem die Übung Benchmark war
+export function benchmarks(stand, training, uebung) {
+  const zyklus = stand.zyklen.find((z) => z.id === training.zyklus);
+  const alle = wochenDavor(stand, zyklus, training.woche).flatMap((q) =>
+    trainingsIn(stand, q.zyklus, q.woche).flatMap((t) =>
+      t.uebungen
+        .filter((u) => u.uebung === uebung && u.benchmark && gemacht(u.saetze).length)
+        .map((u) => ({ ...q, saetze: gemacht(u.saetze) }))));
+  const bester = (z) => alle.filter((x) => x.zyklus === z).reduce((a, b) => (a && !istBesser(b, a) ? a : b), null);
+  return { letzter: bester(alle.find((x) => x.zyklus !== zyklus)?.zyklus), dieser: bester(zyklus) };
+}
+
 // --- Wochen kopieren
 const auf2_5 = (kg) => Math.round(kg / 2.5) * 2.5;
 

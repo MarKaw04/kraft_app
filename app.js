@@ -110,19 +110,17 @@ const ANSICHTEN = {
       const letzte = L.letzteWerte(stand, t, u.uebung);
       const name = h(uebung(u.uebung)?.name), zu = !!ort.zu?.[u.id], menue = ort.menue === u.id;
       const fertig = u.saetze.filter((s) => s.wdh != null).length;
-      const woher = letzte && `Woche ${letzte.woche}${letzte.zyklus === z ? '' : ', ' + h(letzte.zyklus.name)}`;
+      const anders = L.abweichungen(letzte, u.saetze);
       return `<section class="ex ${zu ? 'zu' : ''}" data-id="${u.id}">
         <div class="kopf"><button class="titel" data-tu="klappe" aria-expanded="${!zu}">${PFEIL}<span><h2>${name}</h2><span class="s" data-fertig>${fertigText(u)}</span></span></button><button data-tu="uebungMenue" aria-expanded="${menue}" aria-label="Mehr zu ${name}">Mehr</button></div>
         ${menue ? `<div class="menue"><button data-tu="tausche">Übung tauschen</button><button data-tu="hoch" ${i ? '' : 'disabled'}>Nach oben</button><button data-tu="runter" ${i < t.uebungen.length - 1 ? '' : 'disabled'}>Nach unten</button><button data-tu="entferneUebung">Entfernen</button></div>` : ''}
         <div class="inhalt" ${zu ? 'hidden' : ''}>
-        <button class="benchmark" data-tu="benchmark" aria-pressed="${u.benchmark}"><i></i>Benchmark</button>
-        <div class="vorwoche ${u.benchmark ? 'je-satz' : ''}">${letzte
-          ? `<strong>${u.benchmark ? letzte.saetze.map((s) => s.wdh).join(', ') : L.summe(letzte.saetze)}</strong><span class="s">${u.benchmark ? 'Wiederholungen' : 'Wiederholungen gesamt'}, ${gewichte(letzte.saetze)}<br>${woher}</span>`
-          : '<span class="s">Noch keine früheren Werte</span>'}</div>
-        <div class="saetze ${u.benchmark ? 'je-satz' : ''}"><small></small>${u.benchmark ? '<small>zuletzt</small>' : ''}<small>Wdh.</small><small>kg</small><small>RPE</small><small></small>
-        ${u.saetze.map((s, j) => `<span class="nr">${j + 1}</span>${u.benchmark ? `<span class="alt">${letzte?.saetze[j]?.wdh ?? '–'}</span>` : ''}${Object.entries(FELDER).map(([feld, lang]) =>
+        <button class="benchmark" data-tu="benchmark" aria-pressed="${u.benchmark}"><i></i>Benchmark</button><span class="anders" data-anders role="status">${andersText(t, anders)}</span>
+        <div data-vergleich>${vergleich(t, u, letzte, anders)}</div>
+        <div class="saetze"><small></small><small>Wdh.</small><small>kg</small><small>RPE</small><small></small>
+        ${u.saetze.map((s, j) => `<span class="nr">${j + 1}</span>${Object.entries(FELDER).map(([feld, lang]) =>
           `<input id="${s.id}-${feld}" data-satz="${j}" data-feld="${feld}" inputmode="${feld === 'wdh' ? 'numeric' : 'decimal'}" enterkeyhint="next" autocomplete="off" aria-label="Satz ${j + 1}, ${lang}" value="${s[feld] == null ? '' : komma(s[feld])}">`).join('')}<button data-tu="entferneSatz" data-satz="${j}" aria-label="Satz ${j + 1} entfernen">×</button>`).join('')}</div>
-        <div class="fuss"><button data-tu="neuerSatz">Satz hinzufügen</button><span class="s" data-summe>${summenText(u, letzte)}</span></div>
+        <div class="fuss"><button data-tu="neuerSatz">Satz hinzufügen</button><span class="s" data-summe>${summenText(u, letzte, anders)}</span></div>
         <textarea id="${u.id}-notiz" rows="1" data-notiz placeholder="Bemerkung zur Übung" aria-label="Bemerkung zu ${name}">${h(u.bemerkung)}</textarea></div></section>`;
     }).join('');
     return seite(`${zurueck('zyklus', `${z.name}, ${wochenName(z, t.woche)}`)}<h1 id="t-titel">${h(t.name)}</h1><p>${datum(t.datum)}${t.erledigt ? ', erledigt' : ''}</p>`,
@@ -176,10 +174,29 @@ const fertigText = (u) => {
   const fertig = u.saetze.filter((s) => s.wdh != null).length;
   return fertig && fertig === u.saetze.length ? 'fertig' : `${fertig} von ${u.saetze.length} Sätzen`;
 };
-function summenText(u, letzte) {
+const wocheVon = (t, wert) => `Woche ${wert.woche}${wert.zyklus.id === t.zyklus ? '' : ', ' + h(wert.zyklus.name)}`;
+// Im Deload ist weniger Gewicht gewollt, dort gibt es keinen Hinweis.
+function andersText(t, anders) {
+  if (!anders.length || L.istDeload(zyklus(t.zyklus), t.woche)) return '';
+  const gleiche = Map.groupBy(anders, (x) => `${komma(x.kg)} statt ${komma(x.vorher)} kg`);
+  return `<b>Anderes Gewicht</b><br>${[...gleiche].map(([text, liste]) => `Satz ${liste.map((x) => x.satz + 1).join(', ')}: ${text}`).join('<br>')}`;
+}
+// Bei anderem Gewicht sagen die Wiederholungen der Vorwoche nichts aus und fallen weg.
+function vergleich(t, u, letzte, anders) {
+  if (u.benchmark) {
+    const { letzter, dieser } = L.benchmarks(stand, t, u.uebung);
+    return `<div class="benchmarks">${[['Letzter Zyklus', letzter], ['Dieser Zyklus', dieser]].map(([name, wert]) => `<div><b>${name}</b>${wert
+      ? `<strong>${wert.saetze.map((s) => s.wdh).join(', ')}</strong><span class="s">${new Set(wert.saetze.map((s) => s.kg ?? 0)).size > 1 ? wert.saetze.map((s) => komma(s.kg ?? 0)).join(', ') + ' kg' : gewichte(wert.saetze)}<br>${wocheVon(t, wert)}</span>`
+      : '<span class="s">Noch kein Benchmark</span>'}</div>`).join('')}</div>`;
+  }
+  if (!letzte) return '<div class="vorwoche"><span class="s">Noch keine früheren Werte</span></div>';
+  if (anders.length) return `<div class="vorwoche"><span class="s">Zuletzt ${gewichte(letzte.saetze)}<br>${wocheVon(t, letzte)}</span></div>`;
+  return `<div class="vorwoche"><strong>${L.summe(letzte.saetze)}</strong><span class="s">Wiederholungen gesamt, ${gewichte(letzte.saetze)}<br>${wocheVon(t, letzte)}</span></div>`;
+}
+function summenText(u, letzte, anders) {
   const heute = L.summe(u.saetze);
   if (!heute) return '';
-  if (!letzte) return `Heute ${heute}`;
+  if (!letzte || u.benchmark || anders.length) return `Heute ${heute}`;
   const vorher = L.summe(letzte.saetze), mehr = heute - vorher;
   if (u.saetze.some((s) => s.wdh == null)) return `Heute ${heute} von ${vorher}`;
   return `Heute ${heute}, ${mehr > 0 ? `+${mehr}` : mehr < 0 ? `−${-mehr}` : 'gleich'}`;
@@ -542,12 +559,20 @@ document.addEventListener('input', ({ target: feld }) => {
     feld.setAttribute('aria-invalid', zahl === undefined);
     if (zahl === undefined) return; // der letzte gültige Wert bleibt
     u.saetze[d.satz][d.feld] = zahl;
-    const kasten = feld.closest('.ex');
-    kasten.querySelector('[data-summe]').textContent = summenText(u, L.letzteWerte(stand, training(), u.uebung));
+    const kasten = feld.closest('.ex'), letzte = L.letzteWerte(stand, training(), u.uebung);
+    kasten.querySelector('[data-summe]').textContent = summenText(u, letzte, L.abweichungen(letzte, u.saetze));
     kasten.querySelector('[data-fertig]').textContent = fertigText(u);
   } else return;
   vonHand();
   sichereBald();
+});
+// Der Hinweis kommt erst nach dem Tippen, sonst stört er bei jeder Ziffer.
+document.addEventListener('change', ({ target: feld }) => {
+  if (feld.dataset.feld !== 'kg') return;
+  const t = training(), u = eintragVon(feld), kasten = feld.closest('.ex');
+  const letzte = L.letzteWerte(stand, t, u.uebung), anders = L.abweichungen(letzte, u.saetze);
+  kasten.querySelector('[data-anders]').innerHTML = andersText(t, anders);
+  kasten.querySelector('[data-vergleich]').innerHTML = vergleich(t, u, letzte, anders);
 });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Enter' || !e.target.dataset?.feld) return;

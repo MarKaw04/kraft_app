@@ -137,6 +137,50 @@ test('Neue Übung startet mit 4 Sätzen und dem letzten Gewicht, auch beim Tausc
   assert.deepEqual([neu.uebung, neu.saetze[0].wdh, neu.saetze[0].kg], ['bank', 8, 10]);
 });
 
+test('Benchmark: die beste Leistung je Zyklus, nur aus markierten Übungen und ohne Deload', () => {
+  const alt = zyklus('Alt', '2026-09-07', 2), a = zyklus('A', '2026-11-02', 3), b = zyklus('B', '2026-11-23', 5, true);
+  const s = stand([b, a, alt], [
+    training('Alt', 1, 'Oben', '2026-09-07', eintrag('bank', '9 9', 120, true), eintrag('dips', '5', 20, true)),
+    training('A', 1, 'Oben', '2026-11-02', eintrag('bank', '6 5 4', 80, true)),
+    training('A', 2, 'Oben', '2026-11-09', eintrag('bank', '12 12 12', 75, true)), // mehr Wiederholungen, weniger Gewicht
+    training('A', 3, 'Oben', '2026-11-16', eintrag('bank', '9 9 9', 90)), // nicht markiert
+    training('B', 0, 'Oben', '2026-11-23', eintrag('bank', '9', 200, true)),
+    training('B', 1, 'Oben', '2026-11-30', eintrag('bank', '6 6 4', 80, true)),
+    training('B', 2, 'Oben', '2026-12-07', eintrag('bank', '6 5 4', 80, true)),
+    training('B', 3, 'Oben', '2026-12-14', eintrag('bank', '- -', 100, true)),
+    training('B', 4, 'Oben', '2026-12-21', eintrag('bank', '9 9', 150, true)),
+  ]);
+  const von = (i, uebung = 'bank') => {
+    const { letzter, dieser } = L.benchmarks(s, s.trainings[i], uebung);
+    return [letzter, dieser].map((x) => x && [x.zyklus.id, x.woche, wdh(x)]);
+  };
+  assert.deepEqual(von(7), [['A', 1, [6, 5, 4]], ['B', 1, [6, 6, 4]]]);
+  assert.deepEqual(von(5), [['A', 1, [6, 5, 4]], null]);
+  assert.deepEqual(von(7, 'dips'), [['Alt', 1, [5]], null]);
+  assert.deepEqual(von(0), [null, null]);
+});
+
+test('Benchmark: bei gleichem Höchstgewicht zählen zuerst die Wiederholungen damit', () => {
+  const z = zyklus('A', '2026-12-07', 4);
+  const mitGewicht = (...paare) => ({ ...eintrag('bank', '1', 0, true), saetze: paare.map(([w, kg]) => ({ id: L.neueId(), wdh: w, kg, rpe: null })) });
+  const s = stand([z], [
+    training('A', 1, 'Oben', '2026-12-07', mitGewicht([12, 60], [5, 80])),
+    training('A', 2, 'Oben', '2026-12-14', mitGewicht([8, 70], [6, 80])),
+    training('A', 3, 'Oben', '2026-12-21', mitGewicht([1, 70])),
+  ]);
+  assert.equal(L.benchmarks(s, s.trainings[2], 'bank').dieser.woche, 2);
+});
+
+test('Anderes Gewicht als in der Vorwoche wird je Satz erkannt', () => {
+  const letzte = { saetze: saetze('8 7', 46) };
+  const anders = (...kg) => L.abweichungen(letzte, kg.map((x) => ({ wdh: null, kg: x }))).map((x) => [x.satz, x.kg, x.vorher]);
+  assert.deepEqual(anders(46, 46, 46), []);
+  assert.deepEqual(anders(46, 64, 40), [[1, 64, 46], [2, 40, 46]]);
+  assert.deepEqual(anders(null, 46), []);
+  assert.deepEqual(L.abweichungen(null, saetze('8', 46)), []);
+  assert.deepEqual(L.abweichungen({ saetze: saetze('8', null) }, saetze('8 8', 0)), []);
+});
+
 test('Eingaben: Komma, leer und ungültig', () => {
   assert.equal(L.liesZahl('kg', ' 72,5 '), 72.5);
   assert.equal(L.liesZahl('kg', '0'), 0);
