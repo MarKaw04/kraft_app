@@ -24,7 +24,7 @@ function ersatz(tabellen = {}) {
 }
 const beispiel = () => ({
   uebungen: [{ id: 'u1', name: 'Bankdrücken', gruppe: 'Brust', eigene: false }],
-  zyklen: [{ id: 'z1', name: 'Block', beginn: '2026-12-07', wochen: 4, proWoche: 3, deload: true, deloadSaetze: 50, deloadGewicht: 90, archiviert: false }],
+  zyklen: [{ id: 'z1', name: 'Block', beschreibung: 'Oben und unten im Wechsel', beginn: '2026-12-07', wochen: 4, proWoche: 3, deload: true, deloadSaetze: 50, deloadGewicht: 90, archiviert: false }],
   trainings: [{ id: 't1', zyklus: 'z1', woche: 1, name: 'Oben', datum: '', erledigt: false, automatisch: false, bemerkung: '', uebungen: [
     { id: 'e1', uebung: 'u1', benchmark: true, bemerkung: 'Griff eng', saetze: [{ id: 's1', wdh: 6, kg: 72.5, rpe: 8.5 }, { id: 's2', wdh: null, kg: null, rpe: null }] },
   ] }],
@@ -32,6 +32,17 @@ const beispiel = () => ({
 
 test('Stand und Tabellenzeilen lassen sich verlustfrei ineinander übersetzen', () => {
   assert.deepEqual(ausZeilen(alsZeilen(beispiel())), beispiel());
+});
+
+test('Ein Zyklus ohne Beschreibung bleibt beim Laden und Speichern unverändert', async () => {
+  const stand = beispiel();
+  stand.zyklen[0].beschreibung = '';
+  const zeilen = alsZeilen(stand);
+  assert.equal(zeilen.kraft_zyklen[0].beschreibung, null);
+  const db = ersatz(zeilen), sp = new Speicher(db), geladen = await sp.lade();
+  assert.equal(geladen.zyklen[0].beschreibung, '');
+  await sp.sichere(() => geladen);
+  assert.deepEqual(db.aufrufe, []);
 });
 
 test('Reihenfolge der Sätze kommt aus der Nummer, nicht aus der Reihenfolge der Zeilen', () => {

@@ -2,7 +2,7 @@
 //
 // stand = {
 //   uebungen:  [{id, name, gruppe, eigene}],
-//   zyklen:    [{id, name, beginn, wochen, proWoche, deload, deloadSaetze, deloadGewicht, archiviert}],
+//   zyklen:    [{id, name, beschreibung, beginn, wochen, proWoche, deload, deloadSaetze, deloadGewicht, archiviert}],
 //   trainings: [{id, zyklus, woche, name, datum, erledigt, automatisch, bemerkung,
 //                uebungen: [{id, uebung, benchmark, bemerkung, saetze: [{id, wdh, kg, rpe}]}]}],
 // }

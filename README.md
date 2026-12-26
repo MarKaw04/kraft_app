@@ -9,9 +9,10 @@ Krafttraining auf dem Handy planen und festhalten: Zyklen mit Deload, Wochen, Tr
 3. [datenbank/gewicht.sql](datenbank/gewicht.sql) einmal ausführen, damit die App auch das Gewicht eintragen darf. Danach stehen zusätzlich `gewicht` und `gewicht_woche` in der Tabelle.
 4. [datenbank/feedback.sql](datenbank/feedback.sql) einmal ausführen, damit der Knopf „Feedback“ funktioniert. Danach steht zusätzlich `kraft_feedback` in der Tabelle.
 5. [datenbank/freunde.sql](datenbank/freunde.sql) einmal ausführen, damit auch andere Personen speichern können. Die Tabelle am Ende hat vier Zeilen.
-6. Adresse und Publishable key stehen in [einstellungen.js](einstellungen.js). Beide dürfen bekannt sein. Ein Secret key gehört nie hierher.
-7. Unter „Settings“, „Pages“ den Branch `main` veröffentlichen.
-8. Die Seite auf dem Handy in Chrome öffnen, anmelden und über das Menü zum Startbildschirm hinzufügen.
+6. [datenbank/beschreibung.sql](datenbank/beschreibung.sql) einmal ausführen, damit ein Zyklus eine Beschreibung haben kann. Die Tabelle am Ende hat eine Zeile.
+7. Adresse und Publishable key stehen in [einstellungen.js](einstellungen.js). Beide dürfen bekannt sein. Ein Secret key gehört nie hierher.
+8. Unter „Settings“, „Pages“ den Branch `main` veröffentlichen.
+9. Die Seite auf dem Handy in Chrome öffnen, anmelden und über das Menü zum Startbildschirm hinzufügen.
 
 ## Weitere Personen
 
