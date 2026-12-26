@@ -21,7 +21,7 @@ header :focus-visible{outline-color:#fff}
 header .zurueck{background:#ffffff24;color:#fff;border:2px solid #fff;border-radius:99px;min-height:50px;padding:8px 20px 8px 16px;font-size:18px;display:inline-flex;align-items:center;gap:10px;text-align:start}
 header .reihe{display:flex;gap:10px;align-items:end;justify-content:space-between}
 header .reihe button{background:#ffffff24;border:2px solid #fff;color:#fff;flex:none}
-h1{font:700 38px/1.05 "Barlow Condensed",sans-serif;margin:14px 0 2px;overflow-wrap:anywhere}
+h1{font:700 38px/1.05 "Barlow Condensed",sans-serif;margin:14px 0 2px;overflow-wrap:anywhere}h1.klein{font-size:22px;line-height:1.2;margin:0;align-self:center}.reihe:has(>.klein){margin:12px 0 4px}
 h2{font:700 25px/1.15 "Barlow Condensed",sans-serif;margin:0;overflow-wrap:anywhere}
 p{margin:0}.s{color:var(--soft);font-size:14.5px}header p{color:#e3e9ff}
 main{padding-block:16px 110px}
