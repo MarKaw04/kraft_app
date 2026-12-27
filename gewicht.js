@@ -4,7 +4,7 @@ export const EINHEITEN = {
   lb: { name: 'Pfund', feld: 'lb', kg: 0.45359237, beispiel: '185,4' },
   kg: { name: 'Kilogramm', feld: 'koerper', kg: 1, beispiel: '84,1' },
 };
-const WOCHEN = 8;
+export const WOCHEN = 8;
 const TAGE = ['mo', 'di', 'mi', 'do', 'fr', 'sa', 'so'];
 
 export const inKg = (wert, einheit) => Math.round(wert * EINHEITEN[einheit].kg * 100) / 100;

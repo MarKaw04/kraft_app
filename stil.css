@@ -11,7 +11,7 @@ button{min-height:44px;border:1.5px solid var(--edge);border-radius:10px;padding
 button.haupt{background:var(--top);border-color:var(--top);color:#fff}
 button.breit{width:100%;margin-top:12px;min-height:50px}
 button.schlicht{background:none;color:var(--act);border-color:var(--act)}
-button:disabled{opacity:.45;cursor:default}
+button:disabled{opacity:.45;cursor:default}button[aria-busy]{opacity:1}
 :focus-visible{outline:3px solid var(--act);outline-offset:2px}
 input,select,textarea{width:100%;min-height:44px;border:1px solid var(--rand);border-radius:10px;background:var(--field);padding:8px 12px}
 ::placeholder{color:var(--soft);opacity:1}
@@ -60,6 +60,23 @@ main{padding-block:16px 110px}
 .s.fertig{color:var(--act);font-weight:600}.fertig svg{width:16px;height:16px;margin-right:4px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:3.5}
 .zeichnen path{stroke-dasharray:22;animation:zeichnen .25s ease-out}@keyframes zeichnen{from{stroke-dashoffset:22}}
 @media(prefers-reduced-motion:reduce){.zeichnen path{animation:none}}
+button>.kreis,#g-speichern svg{display:inline-block;width:18px;height:18px;margin-right:8px;vertical-align:-3px}
+.kreis{border:2.5px solid #ffffff66;border-top-color:#fff;border-radius:50%}#g-speichern svg{fill:none;stroke:currentColor;stroke-width:3.5}
+.grau{background:var(--line);border-radius:6px;color:transparent}.karte{height:86px;border-radius:14px;margin-bottom:10px}
+header .grau{background:#ffffff2e}.grau.knopf{width:130px;height:50px;border-radius:99px}.grau.punkte{width:52px;height:52px;border-radius:10px}.wochen .grau{flex:none;width:58px;height:55px;border-radius:10px}
+#g-vorhanden{min-height:2.9em}
+/* Bewegung: kurz, nur als Rückmeldung, und nie, wenn das Gerät auf weniger Bewegung gestellt ist */
+@media(prefers-reduced-motion:no-preference){
+button{position:relative;transition:transform .1s ease-out}button:active:not(:disabled){transform:scale(.97)}
+button:active:not(:disabled)::after{content:"";position:absolute;inset:-4%} /* so trifft auch ein Tipp an den Rand noch */
+.kreis{animation:drehen .8s linear infinite}@keyframes drehen{to{transform:rotate(1turn)}}
+.grau{animation:pulsieren 1s ease-in-out infinite alternate}@keyframes pulsieren{to{opacity:.5}}
+.da{animation:einblenden .2s ease-out}@keyframes einblenden{from{opacity:0}}
+.waechst{transform-origin:calc(100% - 24px) -34px;animation:wachsen .15s ease-out}@keyframes wachsen{from{opacity:0;transform:scale(.95)}}
+#g-speichern path,.geschafft path{stroke-dasharray:22;animation:zeichnen .25s ease-out backwards}.geschafft path{animation-delay:.3s}
+.geschafft.an{overflow:hidden;position:relative;animation:leer .45s steps(1,end)}@keyframes leer{from{background:none}}.geschafft svg{position:relative}
+.geschafft::before{content:"";position:absolute;inset:-50%;border-radius:42%;background:var(--top);animation:fuellen .45s ease-in-out}@keyframes fuellen{from{transform:translateY(80%) rotate(-90deg)}}
+}
 .falsch{border-color:var(--red)!important;background:var(--redbg)!important}
 .fuss{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0}
 .menue{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}

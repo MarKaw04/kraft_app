@@ -20,6 +20,10 @@ let waage = null;
 const EINHEIT = 'kraft-einheit';
 let einheit = null;
 try { einheit = localStorage.getItem(EINHEIT); } catch { /* dann fragt die Seite */ }
+// So viele Wochen standen zuletzt da: So viel Platz hält die Tabelle beim Laden frei.
+const WOCHENZAHL = 'kraft-wochenzahl';
+let wochenzahl = G.WOCHEN;
+try { wochenzahl = +(localStorage.getItem(WOCHENZAHL) ?? G.WOCHEN); } catch { /* nur Bequemlichkeit */ }
 
 // --- Kleine Helfer
 const $ = (auswahl) => document.querySelector(auswahl);
@@ -49,9 +53,34 @@ const PUNKTE = '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentCol
 const punkte = (tu, name, offen, id = '') => `<button class="punkte" data-tu="${tu}" data-id="${id}" ${offen == null ? '' : `aria-expanded="${offen}"`} aria-label="Einstellungen zu ${h(name)}">${PUNKTE}</button>`;
 const punkt = (an) => `<span class="punkt ${an ? 'an' : ''}">${an ? HAKEN : ''}</span>`;
 const FEEDBACK = '<button data-tu="oeffneFeedback">Feedback</button>';
+const KOPFKNOEPFE = `<span><button data-tu="oeffneGewicht">Gewicht</button> ${FEEDBACK}</span>`;
 const oben = (knopf) => `<div class="reihe oben">${knopf}${FEEDBACK}</div>`;
 const zurueck = (ansicht, text) => oben(`<button class="zurueck" data-tu="gehe" data-ziel="${ansicht}">${LINKS}${h(text)}</button>`);
 const seite = (kopf, inhalt) => `<header><div class="w">${kopf}</div></header><main class="w">${inhalt}</main>`;
+
+// Steht da, solange die Daten laden: Kopf und Umrisse der Ansicht, die gleich kommt, in derselben Höhe
+function platzhalter(ansicht) {
+  const zurueck = oben('<span class="grau knopf"></span>');
+  const kopf = {
+    zyklus: `${zurueck}<div class="reihe"><h1 class="klein">&nbsp;</h1><span class="grau knopf punkte"></span></div><p>&nbsp;</p><div class="wochen">${'<span class="grau"></span>'.repeat(5)}</div>`,
+    training: `${zurueck}<div class="reihe"><div><h1>&nbsp;</h1><p>&nbsp;</p></div><span class="grau knopf punkte"></span></div>`,
+    uebungen: `${zurueck}<h1>&nbsp;</h1><p>&nbsp;</p>`,
+  }[ansicht] ?? `<div class="reihe"><h1>Zyklen</h1>${KOPFKNOEPFE}</div>`;
+  return `<header inert><div class="w">${kopf}</div></header><main class="w" role="status" aria-label="Lädt">${'<div class="grau karte"></div>'.repeat(3)}</main>`;
+}
+
+// Der Knopf sagt, was er gerade tut. Danach steht wieder sein eigener Text da.
+async function mitStand(knopf, arbeit, tu) {
+  const text = knopf.textContent;
+  knopf.disabled = true;
+  knopf.setAttribute('aria-busy', 'true');
+  knopf.innerHTML = `<i class="kreis"></i>${arbeit}`;
+  try { return await tu(); } finally {
+    knopf.disabled = false;
+    knopf.removeAttribute('aria-busy');
+    knopf.textContent = text;
+  }
+}
 
 // --- Ansichten
 const ANSICHTEN = {
@@ -74,7 +103,7 @@ const ANSICHTEN = {
     }).join('');
     const leer = `<div class="leer"><h2>${archiv ? 'Das Archiv ist leer' : 'Noch kein Zyklus'}</h2>${archiv ? '' : '<p class="s">Leg deinen ersten Trainingszyklus an.</p>'}</div>`;
     return seite(
-      (archiv ? oben(`<button class="zurueck" data-tu="archiv">${LINKS}Zyklen</button>`) : '') + `<div class="reihe"><h1>${archiv ? 'Archiv' : 'Zyklen'}</h1>${archiv ? '' : `<span><button data-tu="oeffneGewicht">Gewicht</button> ${FEEDBACK}</span>`}</div>`,
+      (archiv ? oben(`<button class="zurueck" data-tu="archiv">${LINKS}Zyklen</button>`) : '') + `<div class="reihe"><h1>${archiv ? 'Archiv' : 'Zyklen'}</h1>${archiv ? '' : KOPFKNOEPFE}</div>`,
       (karten || leer) + (archiv ? '' : `<button class="haupt breit" data-tu="neuerZyklus">Neuer Zyklus</button>
         ${imArchiv ? `<button class="breit" data-tu="archiv">Archiv öffnen (${imArchiv})</button>` : ''}
         <div class="zwei"><button class="breit schlicht" data-tu="oeffnePasswort">Passwort ändern</button><button class="breit schlicht" data-tu="abmelden">Abmelden</button></div>`));
@@ -230,10 +259,10 @@ function treffer() {
 const einheitWahl = () => `<div class="menue">${Object.entries(G.EINHEITEN).map(([kurz, { name }]) => `<button data-tu="waehleEinheit" data-einheit="${kurz}" aria-pressed="${einheit === kurz}">${name} (${kurz})</button>`).join('')}</div>`;
 const vorhanden = () => (waage.tag == null ? '' : `Für diesen Tag steht schon ${komma(waage.tag)} ${einheit}. Speichern ersetzt den Wert.`);
 function wochenTabelle() {
-  if (!waage.wochen) return '<p class="s">Lädt …</p>';
+  const reihen = waage.wochen ?? Array(wochenzahl).fill(null); // null: lädt noch
   const zelle = (wert) => `<td>${wert == null ? '' : komma(wert.toFixed(1))}</td>`;
   const mitZeichen = (zahl) => (zahl == null ? '' : zahl > 0 ? `+${komma(zahl)}` : zahl < 0 ? `−${komma(-zahl)}` : '0');
-  return `<table><thead><tr>${['KW', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So', 'Ø kg', '+/−'].map((t) => `<th>${t}</th>`).join('')}</tr></thead><tbody>${waage.wochen.map((w) =>
+  return `<table><thead><tr>${['KW', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So', 'Ø kg', '+/−'].map((t) => `<th>${t}</th>`).join('')}</tr></thead><tbody>${reihen.map((w) => !w ? `<tr aria-hidden="true">${'<td><span class="grau">00,0</span></td>'.repeat(10)}</tr>` :
     `<tr><th>${w.kw}</th>${G.tageIn(w, einheit).map(zelle).join('')}${zelle(w.durchschnitt_kg)}<td>${mitZeichen(w.delta_vorwoche)}</td></tr>`).join('')}</tbody></table>
     <p class="s abstand">Tage in ${G.EINHEITEN[einheit].name}, Schnitt und Veränderung in Kilogramm.</p>`;
 }
@@ -254,16 +283,30 @@ async function ladeTag() {
 }
 async function ladeWochen() {
   try {
-    waage.wochen = await G.ladeWochen(db);
+    const wochen = await G.ladeWochen(db);
+    waage.wochen = wochen;
+    wochenzahl = wochen.length;
+    try { localStorage.setItem(WOCHENZAHL, wochenzahl); } catch { /* nur Bequemlichkeit */ }
     if (ort.ansicht === 'gewicht') $('#g-wochen').innerHTML = wochenTabelle();
-  } catch (fehler) { gewichtFehler('Laden', fehler); }
+  } catch (fehler) {
+    if (ort.ansicht === 'gewicht' && !waage.wochen) $('#g-wochen').innerHTML = '<p class="s">Konnte nicht geladen werden.</p>';
+    gewichtFehler('Laden', fehler);
+  }
+}
+let hakenZeit;
+function zeigeSpeicherknopf(gespeichert) {
+  const knopf = $('#g-speichern');
+  clearTimeout(hakenZeit);
+  if (!knopf || knopf.disabled) return;
+  knopf.innerHTML = gespeichert ? `${HAKEN}Gespeichert` : `Für ${datum(waage.datum)} speichern`;
+  if (gespeichert) hakenZeit = setTimeout(zeigeSpeicherknopf, 1500);
 }
 function waehleTag(tag) {
   Object.assign(waage, { datum: tag, tag: null });
   if (!waage.getippt) $('#g-wert').value = waage.text = '';
   if ($('#g-datum').value !== tag) $('#g-datum').value = tag;
   document.querySelectorAll('[data-tu=waageTag]').forEach((knopf) => knopf.setAttribute('aria-pressed', knopf.dataset.datum === tag));
-  $('#g-speichern').textContent = `Für ${datum(tag)} speichern`;
+  zeigeSpeicherknopf();
   $('#g-vorhanden').textContent = $('#formfehler').textContent = '';
   ladeTag();
 }
@@ -279,16 +322,20 @@ async function speichereGewicht(knopf) {
   const { name, feld, beispiel } = G.EINHEITEN[einheit];
   const { datum: tag, text } = waage, wert = L.liesZahl(feld, text);
   if (wert == null) { $('#formfehler').textContent = `Bitte gib dein Gewicht in ${name} ein, zum Beispiel ${beispiel}.`; return; }
-  knopf.disabled = true;
+  clearTimeout(hakenZeit);
   $('#formfehler').textContent = '';
   try {
-    await G.speichere(db, tag, wert, einheit);
+    await mitStand(knopf, 'Speichert …', () => G.speichere(db, tag, wert, einheit));
     if (ort.ansicht !== 'gewicht') return;
     if (waage.datum === tag && waage.text === text) waage.getippt = false;
     hinweis(`${komma(wert)} ${einheit} für ${datum(tag)} gespeichert`);
+    zeigeSpeicherknopf(waage.datum === tag);
     ladeTag();
     ladeWochen();
-  } catch (fehler) { gewichtFehler('Speichern', fehler); } finally { knopf.disabled = false; }
+  } catch (fehler) {
+    if (ort.ansicht === 'gewicht') zeigeSpeicherknopf();
+    gewichtFehler('Speichern', fehler);
+  }
 }
 
 // --- Feedback: liegt als Fenster über der Seite, darunter bleibt alles, wie es war
@@ -320,10 +367,8 @@ async function oeffneFeedback() {
 async function speichereFeedback(knopf) {
   const feld = $('#f-text'), text = feld.value.trim();
   if (!text) { $('#f-fehler').textContent = 'Bitte schreib zuerst, was dir aufgefallen ist.'; return; }
-  knopf.disabled = true;
   $('#f-fehler').textContent = '';
-  const { error } = await db.from('kraft_feedback').insert({ text, ort: $('#f-ort').textContent });
-  knopf.disabled = false;
+  const { error } = await mitStand(knopf, 'Speichert …', () => db.from('kraft_feedback').insert({ text, ort: $('#f-ort').textContent }));
   if (error) { $('#f-fehler').textContent = `Speichern hat nicht geklappt: ${fehlerText(error.message)}. Dein Text bleibt hier stehen.`; return; }
   feld.value = '';
   $('#feedback').close();
@@ -335,6 +380,7 @@ const fehlerText = (text) => (/fetch|network/i.test(text) ? 'Keine Verbindung' :
 // Je Tiefe die Stelle der Seite, an der ich war. Wer zurückkommt, landet wieder dort.
 const stellen = [];
 let gezeigt = 0;
+let offenesMenue = null; // zuletzt gezeigtes Menü, damit es nur beim Öffnen wächst
 function zeichne(nachOben) {
   const ebene = tiefe(), zurueck = ebene < gezeigt;
   if (ebene > gezeigt) stellen[gezeigt] = scrollY;
@@ -342,6 +388,8 @@ function zeichne(nachOben) {
   const leiste = ort.ansicht === 'zyklus' || (ort.ansicht === 'uebungen' && !ort.training);
   $('#app').innerHTML = ANSICHTEN[ort.ansicht]() + (leiste
     ? `<nav><div class="w"><button data-tu="reiter" data-ziel="zyklus" aria-current="${ort.ansicht === 'zyklus'}">Training</button><button data-tu="reiter" data-ziel="uebungen" aria-current="${ort.ansicht === 'uebungen'}">Übungen</button></div></nav>` : '');
+  if (ort.menue && ort.menue !== offenesMenue) $('.einstellungen, .zyklus .menue')?.classList.add('waechst');
+  offenesMenue = ort.menue;
   const gewaehlt = $('.wochen [aria-current=true], .gruppen [aria-pressed=true]');
   if (gewaehlt) gewaehlt.parentNode.scrollLeft = gewaehlt.offsetLeft - gewaehlt.parentNode.offsetLeft - 90;
   if (nachOben) {
@@ -565,6 +613,7 @@ const AKTIONEN = {
     t.erledigt = true;
     Object.assign(ort, { ansicht: 'zyklus', training: null, menue: null });
     zeichne(true);
+    $(`.zeile[data-id="${t.id}"] .punkt`)?.classList.add('geschafft');
     hinweis(`${t.name} erledigt${leer ? `, ${leer} ${leer > 1 ? 'Sätze' : 'Satz'} ohne Wiederholungen` : ''}`, vorher);
   },
   async loescheTraining() {
@@ -682,13 +731,12 @@ document.addEventListener('submit', async (e) => {
   if (e.target.method === 'dialog') return; // schließt nur das Fenster
   e.preventDefault();
   if (e.target.id === 'anmeldung') {
-    const knopf = e.target.querySelector('button');
-    knopf.disabled = true;
-    const { error } = await db.auth.signInWithPassword({ email: $('#a-mail').value.trim(), password: $('#a-passwort').value });
-    knopf.disabled = false;
-    if (error) $('#formfehler').textContent = error.code === 'invalid_credentials' ? 'E-Mail oder Passwort stimmt nicht.' : `Anmelden hat nicht geklappt: ${error.message}`;
-    else await starte();
-    return;
+    $('#formfehler').textContent = '';
+    return mitStand(e.target.querySelector('button'), 'Meldet an …', async () => {
+      const { error } = await db.auth.signInWithPassword({ email: $('#a-mail').value.trim(), password: $('#a-passwort').value });
+      if (error) $('#formfehler').textContent = error.code === 'invalid_credentials' ? 'E-Mail oder Passwort stimmt nicht.' : `Anmelden hat nicht geklappt: ${error.message}`;
+      else await starte();
+    });
   }
   if (e.target.id === 'feedbackform') return speichereFeedback(e.submitter);
   if (e.target.id === 'gewichtform') return speichereGewicht(e.submitter);
@@ -777,9 +825,8 @@ async function aenderePasswort(knopf) {
   const alt = $('#p-alt').value, neu = $('#p-neu').value;
   if (neu !== $('#p-nochmal').value) return melde('Die beiden neuen Passwörter sind nicht gleich.');
   if (neu === alt) return melde('Das neue Passwort ist dasselbe wie das bisherige.');
-  knopf.disabled = true;
   melde('');
-  try {
+  return mitStand(knopf, 'Ändert …', async () => {
     // Erst neu anmelden: Das prüft das bisherige Passwort, und Supabase verlangt je nach Einstellung eine frische Anmeldung.
     const { data: { session } } = await db.auth.getSession();
     const { error: falsch } = await db.auth.signInWithPassword({ email: session.user.email, password: alt });
@@ -789,7 +836,7 @@ async function aenderePasswort(knopf) {
     ort = { ansicht: 'zyklen' };
     zeichne(true);
     hinweis('Passwort geändert');
-  } finally { knopf.disabled = false; }
+  });
 }
 
 // --- Start, Wiederkommen, Verlassen
@@ -805,7 +852,9 @@ function zeigeAnmeldung(text = '') {
   $('#fehler').hidden = true;
   $('#formfehler').textContent = text;
 }
+const gemerkterOrt = () => { try { return JSON.parse(localStorage.getItem(ORT)) ?? { ansicht: 'zyklen' }; } catch { return { ansicht: 'zyklen' }; } };
 async function starte() {
+  if (ort.ansicht !== 'anmelden') $('#app').innerHTML = platzhalter(gemerkterOrt().ansicht); // beim Anmelden zeigt der Knopf den Stand
   try {
     const { data: { session } } = await db.auth.getSession();
     if (!session) return zeigeAnmeldung();
@@ -817,9 +866,10 @@ async function starte() {
     }
     stand = await speicher.lade();
     zuletztGeladen = Date.now();
-    try { ort = JSON.parse(localStorage.getItem(ORT)) ?? { ansicht: 'zyklen' }; } catch { ort = { ansicht: 'zyklen' }; }
+    ort = gemerkterOrt();
     pruefeOrt();
     zeichne(true);
+    $('#app main').classList.add('da');
   } catch (fehler) {
     const text = fehlerText(fehler.message);
     $('#app').innerHTML = seite('<h1>Kraft</h1>', `<div class="leer"><h2>Die Daten sind gerade nicht erreichbar</h2><p class="s">${text === 'Keine Verbindung' ? 'Keine Verbindung. Prüf dein Internet und versuch es noch einmal.' : h(text)}</p></div><button class="haupt breit" data-tu="neuLaden">Noch einmal versuchen</button>`);
