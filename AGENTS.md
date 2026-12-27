@@ -32,6 +32,7 @@ Antworte El Marc auf Deutsch und erkläre Änderungen in einfachen Worten.
   - Der Schutz liegt in den Zugriffsregeln der Datenbank. Jede neue Tabelle braucht welche. Das SQL führt El Marc selbst aus.
   - Kein Bauschritt: Was im Repository liegt, läuft so im Browser. Einzige Bibliothek ist `supabase-js`, sie liegt in `bibliothek/`.
   - Knöpfe müssen immer als Knöpfe erkennbar sein.
+  - Bedienung prüfen: Der Skill `impeccable` (Version 4.13.21, Commit 6e77654 aus https://github.com/pbakaus/impeccable) bewertet Ansichten. Nutze ihn, wenn El Marc es wünscht, nicht automatisch, und richte seine Hooks nicht ein. Seine Entscheidungen zur Bedienung in den Tickets gehen vor, also nur melden, was ihnen widerspricht. Geprüft wird mit erfundenen Daten.
 
 ---
 Die vier Grundsätze sind eine gekürzte Übersetzung aus
