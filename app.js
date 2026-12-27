@@ -330,6 +330,7 @@ function zeichne(nachOben) {
     $('#hinweis').hidden = true;
   }
   merkeOrt();
+  merkeVerlauf();
   sichereBald();
 }
 const ORT = 'kraft-ort';
@@ -344,6 +345,42 @@ function pruefeOrt() {
   if (ort.ansicht === 'gewicht' && waage) return;
   if (!zyklus()) ort = { ansicht: 'zyklen' };
 }
+
+// --- Zurück-Taste des Handys: Der Verlauf des Browsers hat so viele Einträge, wie Ansichten über der Startseite liegen.
+history.scrollRestoration = 'manual';
+let stelle = history.state?.tiefe ?? 0;
+function tiefe() {
+  if (!stand) return 0;
+  const woche = zyklus()?.archiviert ? 2 : 1;
+  switch (ort.ansicht) {
+    case 'zyklen': return ort.archiv ? 1 : 0;
+    case 'zyklus': return woche;
+    case 'training': return woche + 1;
+    case 'uebungen': return ort.training ? woche + 2 : woche + 1;
+    case 'formular': return ort.formular.von === 'zyklus' ? woche + 1 : 1;
+    default: return 1;
+  }
+}
+function merkeVerlauf() {
+  const ziel = tiefe(), weg = ziel - stelle;
+  if (weg < 0) history.go(weg);
+  for (let i = stelle + 1; i <= ziel; i++) history.pushState({ tiefe: i }, '');
+  stelle = ziel;
+}
+addEventListener('popstate', ({ state }) => {
+  const neu = state?.tiefe ?? 0, fenster = $('dialog[open]');
+  if (neu === stelle) return;
+  // Ein offenes Fenster schließt sich nur, die Ansicht darunter bleibt.
+  if (neu > stelle || fenster) {
+    fenster?.close();
+    history.go(stelle - neu);
+    return;
+  }
+  stelle = neu;
+  const knopf = $('#app .zurueck');
+  if (knopf) AKTIONEN[knopf.dataset.tu](knopf.dataset);
+  else AKTIONEN.reiter({ ziel: 'zyklus' }); // die Übungsliste hat statt des Knopfs die Leiste unten
+});
 
 let hinweisZeit, rueckgaengig = null;
 function hinweis(text, vorher) {
