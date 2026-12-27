@@ -626,10 +626,17 @@ document.addEventListener('input', ({ target: feld }) => {
   vonHand();
   sichereBald();
 });
-// Der Hinweis kommt erst nach dem Tippen, sonst stört er bei jeder Ziffer.
+let kgVorher = null; // Gewicht des Satzes, bevor das Tippen begann
+// Hinweis und Übernehmen kommen erst nach dem Tippen, sonst stören sie bei jeder Ziffer.
 document.addEventListener('change', ({ target: feld }) => {
   if (feld.dataset.feld !== 'kg') return;
-  const t = training(), u = eintragVon(feld), kasten = feld.closest('.ex');
+  const t = training(), u = eintragVon(feld), kasten = feld.closest('.ex'), { satz } = feld.dataset;
+  if (!feld.classList.contains('falsch')) {
+    const folgende = L.uebernimmGewicht(u.saetze, +satz, kgVorher);
+    for (const s of folgende) document.getElementById(`${s.id}-kg`).value = komma(s.kg);
+    if (folgende.length) sichereBald();
+    kgVorher = u.saetze[satz].kg;
+  }
   const letzte = L.letzteWerte(stand, t, u.uebung), anders = L.abweichungen(letzte, u.saetze);
   kasten.querySelector('[data-anders]').innerHTML = andersText(t, anders);
   kasten.querySelector('[data-vergleich]').innerHTML = vergleich(t, u, letzte, anders);
@@ -642,7 +649,10 @@ document.addEventListener('keydown', (e) => {
   const danach = felder.slice(felder.indexOf(e.target) + 1), ohneGewicht = e.target.dataset.feld === 'wdh' && !danach[0].value.trim();
   (ohneGewicht ? danach[0] : danach.find((f) => f.dataset.feld === 'wdh'))?.focus();
 });
-document.addEventListener('focusin', ({ target }) => { if (target.dataset?.feld || target.id === 'g-wert') target.select(); });
+document.addEventListener('focusin', ({ target }) => {
+  if (target.dataset?.feld || target.id === 'g-wert') target.select();
+  if (target.dataset?.feld === 'kg') kgVorher = eintragVon(target).saetze[target.dataset.satz].kg;
+});
 
 document.addEventListener('submit', async (e) => {
   if (e.target.method === 'dialog') return; // schließt nur das Fenster

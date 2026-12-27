@@ -77,6 +77,15 @@ export function abweichungen(letzte, saetze) {
     .filter((x) => x.kg != null && x.kg !== x.vorher);
 }
 
+// Ein neues Gewicht gilt auch für die folgenden Sätze, die noch leer sind und das alte haben. Gibt sie zurück.
+export function uebernimmGewicht(saetze, ab, alt) {
+  const { kg } = saetze[ab];
+  if (kg == null || kg === alt) return [];
+  const folgende = saetze.slice(ab + 1).filter((s) => s.wdh == null && s.kg === alt);
+  for (const s of folgende) s.kg = kg;
+  return folgende;
+}
+
 // --- Benchmark eines Zyklus: höchstes Gewicht, dann die meisten Wiederholungen damit, dann insgesamt
 function leistung(saetze) {
   const kg = Math.max(...saetze.map((s) => s.kg ?? 0));
