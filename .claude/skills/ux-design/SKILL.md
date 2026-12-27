@@ -5,9 +5,11 @@ description: Designregeln von El Marc für Bedienung, Formulare und Bewegung. Nu
 
 # UX-Design
 
-Geh bei jeder Ansicht, die du baust oder änderst, alle zwanzig Regeln durch und entscheide je Regel: passt, verletzt oder trifft hier nicht zu. Fertig bist du, wenn zu jeder Regel eine Entscheidung steht. Beim Beurteilen meldest du nur die Verletzungen, mit Stelle und Vorschlag.
+Geh bei jeder Ansicht, die du baust oder änderst, alle 24 Regeln durch und entscheide je Regel: passt, verletzt oder trifft hier nicht zu. Fertig bist du, wenn zu jeder Regel eine Entscheidung steht. Beim Beurteilen meldest du nur die Verletzungen, mit Stelle und Vorschlag.
 
 Entscheidungen von El Marc in den Tickets gehen vor. Widerspricht eine Regel einer solchen Entscheidung, melde es nur.
+
+Sobald eine Bewegung entworfen, gebaut oder beurteilt wird, lies [bewegungen.md](bewegungen.md): zehn Bausteine mit Einsatz, Grenzen und Bauweise.
 
 ## Vorrang
 
@@ -38,7 +40,7 @@ Jede weitere Möglichkeit macht die Entscheidung langsamer.
 Was gewählt ist, trägt einen Haken und einen Rahmen. Farbe allein reicht nicht, denn nicht jeder unterscheidet Farben sicher.
 
 ### 6. Gesperrte Knöpfe erklären
-Neben einem gesperrten Knopf steht, was noch fehlt, zum Beispiel „Wähl zuerst eine Übung“.
+Neben einem gesperrten Knopf steht, was noch fehlt, zum Beispiel „Wähl zuerst ein Datum“.
 
 ## Formulare und Meldungen
 
@@ -86,6 +88,7 @@ Das bloße Wort „Gespeichert“ übersieht man. Ein kurzer Puls oder ein Haken
 
 ### 17. Dasselbe Element wachsen lassen
 Öffnet sich etwas, wächst das angetippte Element zur neuen Ansicht, statt gegen eine andere ausgetauscht zu werden. So verliert das Auge es nie.
+- Menüs und Einstellungen wachsen aus dem Knopf, der sie öffnet (Baustein 7).
 
 ### 18. Symbole weich überblenden
 Wechselt ein Symbol, etwa von Plus zu Haken, blende es mit leichter Unschärfe und Größenänderung über. Ein harter Wechsel wirkt wie ein Fehler, ein weicher wie eine Verwandlung.
@@ -98,6 +101,18 @@ Zieht man über das Ende hinaus, gibt die Fläche mit wachsendem Widerstand nach
 Soll etwas einen Auftritt haben, deck es mit einer wandernden Kante auf, statt es nur einzublenden.
 - Höchstens einmal je Ansicht. Für alles Übrige reicht Einblenden.
 
+### 21. Gedrücktes gibt nach
+Jeder Knopf reagiert schon beim Drücken, nicht erst beim Ergebnis. So weiß der Finger, dass er getroffen hat (Baustein 1).
+
+### 22. Der Knopf zeigt seinen Stand
+Wartet ein Knopf auf den Server, steht auf ihm, was gerade passiert, und danach, dass es geklappt hat (Baustein 6). Nur blasser werden reicht nicht.
+
+### 23. Platzhalter in der Form des Inhalts
+Beim Laden steht der Aufbau der Ansicht schon da, und nichts verschiebt sich, wenn der Inhalt kommt (Baustein 5). Ein leerer Bildschirm wirkt wie ein Fehler, ein Sprung führt zu falschen Treffern.
+
+### 24. Auswahl gleitet
+Wechselt die Markierung zwischen wenigen sichtbaren Reitern, wandert sie vom alten zum neuen (Baustein 4). Bei häufigem Wechsel geht Regel 15 vor.
+
 ### Immer bei Bewegung
 - Beachte `prefers-reduced-motion`: Wer am Gerät weniger Bewegung eingestellt hat, bekommt die Rückmeldung ohne Wachsen, Federn und Wischen.
 - Nutze CSS und die Mittel des Browsers. Eine neue Bibliothek braucht ein Ja von El Marc.
@@ -107,6 +122,7 @@ Soll etwas einen Auftritt haben, deck es mit einer wandernden Kante auf, statt e
 Sinngemäß übersetzt aus zwei Videos, die El Marc ausgewählt hat:
 - Regeln 2, 4, 9, 13 und 15 bis 20: https://www.instagram.com/reel/DgOXXIOtR2O/
 - Regeln 1, 3, 5 bis 8, 10 bis 12 und 14: https://www.instagram.com/reel/DgWIRkYtR2T/
+- Regeln 21 bis 24 und `bewegungen.md`: Namen aus einem dritten Video, Einzelheiten stehen dort.
 
 Vorrang, Zahlenwerte, Ausnahmen und „Immer bei Bewegung“ sind ergänzt, gestützt auf:
 - https://lawsofux.com/doherty-threshold/ und https://lawsofux.com/hicks-law/
