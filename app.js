@@ -109,7 +109,7 @@ const ANSICHTEN = {
     const t = training(), z = zyklus(t.zyklus);
     const alleZu = t.uebungen.every((u) => ort.zu?.[u.id]), leer = !t.uebungen.length;
     const abschliessen = (klasse) => `<button class="${klasse}" data-tu="schliesseAb">${t.erledigt ? 'Wieder öffnen' : 'Training abschließen'}</button>`;
-    const uebungen = t.uebungen.map((u, i) => {
+    const uebungen = t.uebungen.map((u) => {
       const letzte = L.letzteWerte(stand, t, u.uebung);
       const name = h(uebung(u.uebung)?.name), zu = !!ort.zu?.[u.id], menue = ort.menue === u.id;
       const fertig = u.saetze.filter((s) => s.wdh != null).length;
@@ -118,7 +118,7 @@ const ANSICHTEN = {
         <div class="kopf"><button class="titel" data-tu="klappe" aria-expanded="${!zu}">${PFEIL}<span><h2>${name}</h2><span class="s ${istFertig(u) ? 'fertig' : ''}" data-fertig>${fertigText(u)}</span></span></button></div>
         <div class="inhalt" ${zu ? 'hidden' : ''}>
         <div class="werkzeug"><button class="benchmark" data-tu="benchmark" aria-pressed="${u.benchmark}"><i></i>Benchmark</button><span class="anders" data-anders role="status">${andersText(t, anders)}</span>${punkte('uebungMenue', uebung(u.uebung)?.name, menue)}</div>
-        ${menue ? `<div class="menue"><button data-tu="tausche">Übung tauschen</button><button data-tu="hoch" ${i ? '' : 'disabled'}>Nach oben</button><button data-tu="runter" ${i < t.uebungen.length - 1 ? '' : 'disabled'}>Nach unten</button><button class="gefahr" data-tu="entferneUebung">Entfernen</button></div>` : ''}
+        ${menue ? `<section class="einstellungen" aria-label="Einstellungen zu ${name}"><button data-tu="tausche">Übung tauschen</button><button class="gefahr" data-tu="entferneUebung">Entfernen</button></section>` : ''}
         <div data-vergleich>${vergleich(t, u, letzte, anders)}</div>
         <div class="saetze"><small></small><small>Wdh.</small><small>kg</small><small>RPE</small><small></small>
         ${u.saetze.map((s, j) => `<span class="nr">${j + 1}</span>${Object.entries(FELDER).map(([feld, lang]) =>
@@ -476,12 +476,6 @@ function vonHand() {
   verwirfRueckgaengig();
   if (training()) L.vonHandGeaendert(stand, training());
 }
-function verschiebe(element, um) {
-  vonHand();
-  const liste = training().uebungen, i = liste.indexOf(eintragVon(element));
-  [liste[i], liste[i + um]] = [liste[i + um], liste[i]];
-  zeichne();
-}
 const zeigeUebung = (id) => $(`.ex[data-id="${id}"] .titel`)?.scrollIntoView({ block: 'center' });
 function nimmUebung(id) {
   vonHand();
@@ -549,8 +543,6 @@ const AKTIONEN = {
   },
   uebungMenue(_, element) { const { id } = eintragVon(element); ort.menue = ort.menue === id ? null : id; zeichne(); },
   benchmark(_, element) { vonHand(); const u = eintragVon(element); u.benchmark = !u.benchmark; zeichne(); },
-  hoch: (_, element) => verschiebe(element, -1),
-  runter: (_, element) => verschiebe(element, 1),
   tausche: (_, element) => uebungWaehlen(eintragVon(element).id),
   waehleUebung: () => uebungWaehlen(null),
   async entferneUebung(_, element) {

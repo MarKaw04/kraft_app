@@ -62,7 +62,7 @@ main{padding-block:16px 110px}
 @media(prefers-reduced-motion:reduce){.zeichnen path{animation:none}}
 .falsch{border-color:var(--red)!important;background:var(--redbg)!important}
 .fuss{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0}
-.menue{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.menue .gefahr{margin-left:auto}
+.menue{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 label{display:block;font-weight:600;margin-top:14px}label input,label select,label textarea{margin-top:5px;font-weight:400}
 .zwei{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .wahl{display:flex;align-items:center;gap:12px;min-height:44px}.wahl input{width:24px;min-height:24px;height:24px;margin:0;accent-color:#1b43c9}
@@ -76,7 +76,7 @@ nav .w{display:grid;grid-template-columns:1fr 1fr}nav button{background:none;bor
 #hinweis{position:fixed;inset:auto 16px 78px;max-width:568px;margin:auto;background:var(--ink);color:var(--bg);border-radius:12px;padding:6px 8px 6px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px}
 #hinweis button{background:none;text-decoration:underline;flex:none}
 .leer{padding:26px 0;text-align:center}
-.rot{color:var(--red);margin-top:12px}.abstand{margin-top:14px}.einstellungen{border:1.5px solid var(--edge);border-radius:14px;padding:14px 12px 12px;margin-bottom:10px}.einstellungen .gefahr{margin-top:24px}.zwei label{margin-top:0}form .zwei label{margin-top:14px}
+.rot{color:var(--red);margin-top:12px}.abstand{margin-top:14px}.einstellungen{border:1.5px solid var(--edge);border-radius:14px;padding:14px 12px 12px;margin-bottom:10px}.einstellungen .gefahr{margin-top:24px}.ex .einstellungen{display:flex;justify-content:space-between;gap:24px;margin:12px 0;padding:12px}.ex .einstellungen .gefahr{margin:0}.zwei label{margin-top:0}form .zwei label{margin-top:14px}
 .zeile>span:not(.punkt):not(.s){flex:1}.neu{padding:12px 0;border-bottom:1px solid var(--line);margin-bottom:10px}
 .fuss.oben{margin:16px 0 4px}.fuss button{flex:none}
 #fehler{position:sticky;top:0;z-index:9;background:var(--red);color:light-dark(#fff,#1b0a0b);padding:10px 16px;display:flex;align-items:center;justify-content:center;gap:14px}
