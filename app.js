@@ -45,6 +45,8 @@ const HAKEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l5 5L20
 const PFEIL = '<svg class="pfeil" width="12" height="18" viewBox="0 0 12 18" aria-hidden="true"><path d="M2 2l7 7-7 7"/></svg>';
 const LINKS = '<svg width="12" height="18" viewBox="0 0 12 18" fill="none" stroke="currentColor" stroke-width="3" style="flex:none" aria-hidden="true"><path d="M10 2L3 9l7 7"/></svg>';
 const PUNKTE = '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
+// Einstellungen liegen immer hinter drei Punkten.
+const punkte = (tu, name, offen, id = '') => `<button class="punkte" data-tu="${tu}" data-id="${id}" ${offen == null ? '' : `aria-expanded="${offen}"`} aria-label="Einstellungen zu ${h(name)}">${PUNKTE}</button>`;
 const punkt = (an) => `<span class="punkt ${an ? 'an' : ''}">${an ? HAKEN : ''}</span>`;
 const FEEDBACK = '<button data-tu="oeffneFeedback">Feedback</button>';
 const oben = (knopf) => `<div class="reihe oben">${knopf}${FEEDBACK}</div>`;
@@ -68,9 +70,7 @@ const ANSICHTEN = {
       return `<section class="zyklus" data-id="${z.id}"><button class="zeile" data-tu="oeffneZyklus" data-id="${z.id}">
         ${punkt(lage === 'beendet')}<span><b>${h(z.name)}</b><span class="s">${datum(z.beginn, KURZ)} bis ${datum(ende, KURZ)},
         ${z.wochen} ${z.wochen === 1 ? 'Woche' : 'Wochen'}${z.deload ? ' plus Deload' : ''}, ${z.proWoche}× pro Woche<br>${lage}, ${erledigt} ${erledigt === 1 ? 'Training' : 'Trainings'} erledigt</span></span>${PFEIL}</button>
-        <div class="menue">${ort.menue === z.id
-          ? `<button data-tu="bearbeiteZyklus" data-id="${z.id}">Bearbeiten</button><button data-tu="archiviere" data-id="${z.id}">${z.archiviert ? 'Zurückholen' : 'Archivieren'}</button><button data-tu="menue" data-id="${z.id}">Schließen</button>`
-          : `<button data-tu="menue" data-id="${z.id}" aria-label="Mehr zu ${h(z.name)}">Mehr</button>`}</div></section>`;
+        ${punkte('menue', z.name, ort.menue === z.id, z.id)}${ort.menue === z.id ? `<div class="menue"><button data-tu="bearbeiteZyklus" data-id="${z.id}">Bearbeiten</button><button data-tu="archiviere" data-id="${z.id}">${z.archiviert ? 'Zurückholen' : 'Archivieren'}</button></div>` : ''}</section>`;
     }).join('');
     const leer = `<div class="leer"><h2>${archiv ? 'Das Archiv ist leer' : 'Noch kein Zyklus'}</h2>${archiv ? '' : '<p class="s">Leg deinen ersten Trainingszyklus an.</p>'}</div>`;
     return seite(
@@ -95,7 +95,7 @@ const ANSICHTEN = {
       wochen += `<button data-tu="woche" data-woche="${i}" aria-current="${i === w}">${i}<small>${L.istDeload(z, i) ? 'Deload' : t.length ? `${t.filter((x) => x.erledigt).length} / ${t.length}` : 'leer'}</small></button>`;
     }
     const berechnet = deload && quelle && liste.length && liste.every((t) => t.automatisch);
-    return seite(`${zurueck('zyklen', z.archiviert ? 'Archiv' : 'Zyklen')}<div class="reihe"><h1 class="klein">${h(z.name)}</h1><button data-tu="bearbeiteZyklus" data-id="${z.id}">Bearbeiten</button></div>
+    return seite(`${zurueck('zyklen', z.archiviert ? 'Archiv' : 'Zyklen')}<div class="reihe"><h1 class="klein">${h(z.name)}</h1>${punkte('bearbeiteZyklus', z.name, null, z.id)}</div>
       <p>${wochenName(z, w)}, ${datum(L.wochenBeginn(z, w))} bis ${datum(L.plusTage(L.wochenBeginn(z, w), 6))}</p><div class="wochen">${wochen}</div>`,
       (liste.map((t) => `<button class="zeile" data-tu="oeffneTraining" data-id="${t.id}">${punkt(t.erledigt)}<span><b>${h(t.name)}</b>${t.uebungen.length ? '' : '<span class="s">noch keine Übungen</span>'}</span><span class="s">${datum(t.datum)}</span>${PFEIL}</button>`).join('')
         || `<div class="leer"><h2>Noch kein Training in dieser Woche</h2><p class="s">${quelle ? 'Übernimm eine frühere Woche oder leg ein neues an.' : 'Leg das erste an.'}</p></div>`)
@@ -117,7 +117,7 @@ const ANSICHTEN = {
       return `<section class="ex ${zu ? 'zu' : ''}" data-id="${u.id}">
         <div class="kopf"><button class="titel" data-tu="klappe" aria-expanded="${!zu}">${PFEIL}<span><h2>${name}</h2><span class="s ${istFertig(u) ? 'fertig' : ''}" data-fertig>${fertigText(u)}</span></span></button></div>
         <div class="inhalt" ${zu ? 'hidden' : ''}>
-        <div class="werkzeug"><button class="benchmark" data-tu="benchmark" aria-pressed="${u.benchmark}"><i></i>Benchmark</button><span class="anders" data-anders role="status">${andersText(t, anders)}</span><button class="punkte" data-tu="uebungMenue" aria-expanded="${menue}" aria-label="Einstellungen zu ${name}">${PUNKTE}</button></div>
+        <div class="werkzeug"><button class="benchmark" data-tu="benchmark" aria-pressed="${u.benchmark}"><i></i>Benchmark</button><span class="anders" data-anders role="status">${andersText(t, anders)}</span>${punkte('uebungMenue', uebung(u.uebung)?.name, menue)}</div>
         ${menue ? `<div class="menue"><button data-tu="tausche">Übung tauschen</button><button data-tu="hoch" ${i ? '' : 'disabled'}>Nach oben</button><button data-tu="runter" ${i < t.uebungen.length - 1 ? '' : 'disabled'}>Nach unten</button><button class="gefahr" data-tu="entferneUebung">Entfernen</button></div>` : ''}
         <div data-vergleich>${vergleich(t, u, letzte, anders)}</div>
         <div class="saetze"><small></small><small>Wdh.</small><small>kg</small><small>RPE</small><small></small>
@@ -127,14 +127,14 @@ const ANSICHTEN = {
         <div class="fuss"><button data-tu="neuerSatz">Satz hinzufügen</button><span class="s" data-summe>${summenText(u, letzte, anders)}</span></div>
         <label class="notiz">Bemerkung<textarea id="${u.id}-notiz" rows="1" data-notiz aria-label="Bemerkung zu ${name}">${h(u.bemerkung)}</textarea></label></div></section>`;
     }).join('');
-    return seite(`${zurueck('zyklus', `${z.name}, ${wochenName(z, t.woche)}`)}<h1 id="t-titel">${h(t.name)}</h1><p id="t-lage">${lageText(t)}</p>`,
-      `${t.uebungen.length > 1 ? `<div class="fuss oben"><span class="s">Übung gedrückt halten und ziehen, um sie zu verschieben</span><button data-tu="alleKlappen">${alleZu ? 'Alle aufklappen' : 'Alle zuklappen'}</button></div>` : ''}
+    return seite(`${zurueck('zyklus', `${z.name}, ${wochenName(z, t.woche)}`)}<div class="reihe"><div><h1 id="t-titel">${h(t.name)}</h1><p id="t-lage">${lageText(t)}</p></div>${punkte('menue', t.name, ort.menue === t.id, t.id)}</div>`,
+      `${ort.menue === t.id ? `<section class="einstellungen" aria-label="Einstellungen"><div class="zwei"><label>Name<input id="t-name" data-training="name" value="${h(t.name)}"></label><label>Datum<input id="t-datum" type="date" data-training="datum" value="${h(t.datum)}"></label></div>
+      <button class="breit gefahr" data-tu="loescheTraining">Training löschen</button></section>` : ''}
+      ${t.uebungen.length > 1 ? `<div class="fuss oben"><span class="s">Übung gedrückt halten und ziehen, um sie zu verschieben</span><button data-tu="alleKlappen">${alleZu ? 'Alle aufklappen' : 'Alle zuklappen'}</button></div>` : ''}
       <div id="uebungen">${uebungen}</div>
       ${leer ? '<div class="leer"><h2>Noch keine Übungen</h2><p class="s">Füg unten deine erste Übung hinzu. Danach trägst du hier deine Sätze ein.</p></div>' : '<button class="breit" data-tu="waehleUebung">Übung hinzufügen</button>'}
-      <div class="zwei abstand"><label>Name<input id="t-name" data-training="name" value="${h(t.name)}"></label><label>Datum<input id="t-datum" type="date" data-training="datum" value="${h(t.datum)}"></label></div>
       <label>Bemerkung zum Training<textarea id="t-bemerkung" data-training="bemerkung" rows="2">${h(t.bemerkung)}</textarea></label>
-      ${leer ? abschliessen('breit') : ''}
-      <button class="breit gefahr abgesetzt" data-tu="loescheTraining">Training löschen</button>`)
+      ${leer ? abschliessen('breit') : ''}`)
       + `<div class="leiste"><div class="w">${leer ? '<button class="haupt" data-tu="waehleUebung">Übung hinzufügen</button>'
         : `<span id="t-fortschritt">${fortschrittText(t)}</span>${abschliessen(t.erledigt ? '' : 'haupt')}`}</div></div>`;
   },
@@ -535,7 +535,7 @@ const AKTIONEN = {
     const t = { id: L.neueId(), zyklus: z.id, woche, name: `Training ${L.trainingsIn(stand, z, woche).length + 1}`, datum: L.wochenBeginn(z, woche), erledigt: false, automatisch: false, bemerkung: '', uebungen: [] };
     stand.trainings.push(t);
     L.vonHandGeaendert(stand, t);
-    Object.assign(ort, { ansicht: 'training', training: t.id });
+    Object.assign(ort, { ansicht: 'training', training: t.id, menue: t.id }); // gleich offen, zum Benennen
     zeichne(true);
   },
   // Training
@@ -578,7 +578,7 @@ const AKTIONEN = {
     const t = training(), n = t.uebungen.length;
     const inhalt = [n && `${n} ${n === 1 ? 'Übung' : 'Übungen'}`, eingetragen(t.uebungen)].filter(Boolean).join(' und ');
     if (!(await frageNach(`Training ${t.name} löschen?`, inhalt ? `Darin: ${inhalt}.` : 'Es ist noch leer.'))) return;
-    aendere(`${t.name} gelöscht`, () => { vonHand(); stand.trainings = stand.trainings.filter((x) => x !== t); Object.assign(ort, { ansicht: 'zyklus', training: null }); });
+    aendere(`${t.name} gelöscht`, () => { vonHand(); stand.trainings = stand.trainings.filter((x) => x !== t); Object.assign(ort, { ansicht: 'zyklus', training: null, menue: null }); });
   },
   // Übungsliste
   gruppe({ gruppe: g }) { gruppe = g; zeichne(); },
