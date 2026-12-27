@@ -112,7 +112,7 @@ const ANSICHTEN = {
       const fertig = u.saetze.filter((s) => s.wdh != null).length;
       const anders = L.abweichungen(letzte, u.saetze);
       return `<section class="ex ${zu ? 'zu' : ''}" data-id="${u.id}">
-        <div class="kopf"><button class="titel" data-tu="klappe" aria-expanded="${!zu}">${PFEIL}<span><h2>${name}</h2><span class="s" data-fertig>${fertigText(u)}</span></span></button><button data-tu="uebungMenue" aria-expanded="${menue}" aria-label="Mehr zu ${name}">Mehr</button></div>
+        <div class="kopf"><button class="titel" data-tu="klappe" aria-expanded="${!zu}">${PFEIL}<span><h2>${name}</h2><span class="s ${istFertig(u) ? 'fertig' : ''}" data-fertig>${fertigText(u)}</span></span></button><button data-tu="uebungMenue" aria-expanded="${menue}" aria-label="Mehr zu ${name}">Mehr</button></div>
         ${menue ? `<div class="menue"><button data-tu="tausche">Übung tauschen</button><button data-tu="hoch" ${i ? '' : 'disabled'}>Nach oben</button><button data-tu="runter" ${i < t.uebungen.length - 1 ? '' : 'disabled'}>Nach unten</button><button data-tu="entferneUebung">Entfernen</button></div>` : ''}
         <div class="inhalt" ${zu ? 'hidden' : ''}>
         <button class="benchmark" data-tu="benchmark" aria-pressed="${u.benchmark}"><i></i>Benchmark</button><span class="anders" data-anders role="status">${andersText(t, anders)}</span>
@@ -120,6 +120,7 @@ const ANSICHTEN = {
         <div class="saetze"><small></small><small>Wdh.</small><small>kg</small><small>RPE</small><small></small>
         ${u.saetze.map((s, j) => `<span class="nr">${j + 1}</span>${Object.entries(FELDER).map(([feld, lang]) =>
           `<input id="${s.id}-${feld}" data-satz="${j}" data-feld="${feld}" inputmode="${feld === 'wdh' ? 'numeric' : 'decimal'}" enterkeyhint="next" autocomplete="off" aria-label="Satz ${j + 1}, ${lang}" value="${s[feld] == null ? '' : komma(s[feld])}">`).join('')}<button data-tu="entferneSatz" data-satz="${j}" aria-label="Satz ${j + 1} entfernen">×</button>`).join('')}</div>
+        <p class="s rot" data-ungueltig role="alert" hidden></p>
         <div class="fuss"><button data-tu="neuerSatz">Satz hinzufügen</button><span class="s" data-summe>${summenText(u, letzte, anders)}</span></div>
         <textarea id="${u.id}-notiz" rows="1" data-notiz placeholder="Bemerkung zur Übung" aria-label="Bemerkung zu ${name}">${h(u.bemerkung)}</textarea></div></section>`;
     }).join('');
@@ -130,7 +131,7 @@ const ANSICHTEN = {
       <button class="breit" data-tu="waehleUebung">Übung hinzufügen</button>
       <label>Bemerkung zum Training<textarea id="t-bemerkung" data-training="bemerkung" rows="2">${h(t.bemerkung)}</textarea></label>
       <button class="breit ${t.erledigt ? '' : 'haupt'}" data-tu="schliesseAb">${t.erledigt ? 'Wieder öffnen' : 'Training abschließen'}</button>
-      <button class="breit schlicht" data-tu="loescheTraining">Training löschen</button>`);
+      <button class="breit gefahr abgesetzt" data-tu="loescheTraining">Training löschen</button>`);
   },
 
   formular() {
@@ -171,9 +172,10 @@ const ANSICHTEN = {
   },
 };
 
+const istFertig = (u) => u.saetze.length > 0 && u.saetze.every((s) => s.wdh != null);
 const fertigText = (u) => {
   const fertig = u.saetze.filter((s) => s.wdh != null).length;
-  return fertig && fertig === u.saetze.length ? 'fertig' : `${fertig} von ${u.saetze.length} Sätzen`;
+  return istFertig(u) ? `${HAKEN}fertig` : `${fertig} von ${u.saetze.length} Sätzen`;
 };
 const wocheVon = (t, wert) => `Woche ${wert.woche}${wert.zyklus.id === t.zyklus ? '' : ', ' + h(wert.zyklus.name)}`;
 // Im Deload ist weniger Gewicht gewollt, dort gibt es keinen Hinweis.
@@ -192,7 +194,7 @@ function vergleich(t, u, letzte, anders) {
   }
   if (!letzte) return '<div class="vorwoche"><span class="s">Noch keine früheren Werte</span></div>';
   if (anders.length) return `<div class="vorwoche"><span class="s">Zuletzt ${gewichte(letzte.saetze)}<br>${wocheVon(t, letzte)}</span></div>`;
-  return `<div class="vorwoche"><strong>${L.summe(letzte.saetze)}</strong><span class="s">Wiederholungen gesamt, ${gewichte(letzte.saetze)}<br>${wocheVon(t, letzte)}</span></div>`;
+  return `<div class="vorwoche"><span class="s">Zuletzt</span><strong>${L.summe(letzte.saetze)}</strong><span class="s">Wiederholungen gesamt, ${gewichte(letzte.saetze)}<br>${wocheVon(t, letzte)}</span></div>`;
 }
 function summenText(u, letzte, anders) {
   const heute = L.summe(u.saetze);
@@ -544,6 +546,12 @@ const AKTIONEN = {
 };
 
 // --- Eingaben
+const ERLAUBT = { wdh: 'Wiederholungen: nur ganze Zahlen bis 1000.', kg: 'Gewicht: nur Zahlen bis 2000, zum Beispiel 42,5.', rpe: 'RPE: nur Zahlen von 1 bis 10, zum Beispiel 8,5.' };
+function zeigeUngueltig(kasten) {
+  const felder = new Set([...kasten.querySelectorAll('.falsch')].map((f) => f.dataset.feld)), zeile = kasten.querySelector('[data-ungueltig]');
+  zeile.hidden = !felder.size;
+  zeile.textContent = [...felder].map((f) => ERLAUBT[f]).join(' ');
+}
 document.addEventListener('input', ({ target: feld }) => {
   const d = feld.dataset;
   if (feld.id === 'suche') { suche = feld.value; $('#treffer').innerHTML = treffer(); return; }
@@ -558,11 +566,14 @@ document.addEventListener('input', ({ target: feld }) => {
     const u = eintragVon(feld), zahl = L.liesZahl(d.feld, feld.value);
     feld.classList.toggle('falsch', zahl === undefined);
     feld.setAttribute('aria-invalid', zahl === undefined);
+    zeigeUngueltig(feld.closest('.ex'));
     if (zahl === undefined) return; // der letzte gültige Wert bleibt
     u.saetze[d.satz][d.feld] = zahl;
     const kasten = feld.closest('.ex'), letzte = L.letzteWerte(stand, training(), u.uebung);
     kasten.querySelector('[data-summe]').textContent = summenText(u, letzte, L.abweichungen(letzte, u.saetze));
-    kasten.querySelector('[data-fertig]').textContent = fertigText(u);
+    const lage = kasten.querySelector('[data-fertig]');
+    lage.innerHTML = fertigText(u);
+    lage.classList.toggle('fertig', istFertig(u));
   } else return;
   vonHand();
   sichereBald();
