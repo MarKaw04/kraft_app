@@ -181,6 +181,22 @@ test('Anderes Gewicht als in der Vorwoche wird je Satz erkannt', () => {
   assert.deepEqual(L.abweichungen({ saetze: saetze('8', null) }, saetze('8 8', 0)), []);
 });
 
+test('Neues Gewicht gilt für folgende leere Sätze mit dem alten Gewicht', () => {
+  const saetze = [{ wdh: null, kg: 40 }, { wdh: null, kg: 42.5 }, { wdh: null, kg: 40 }, { wdh: 8, kg: 40 }, { wdh: null, kg: 50 }, { wdh: null, kg: 40 }];
+  assert.deepEqual(L.uebernimmGewicht(saetze, 1, 40), [saetze[2], saetze[5]]);
+  assert.deepEqual(saetze.map((s) => s.kg), [40, 42.5, 42.5, 40, 50, 42.5]); // davor, eingetragen und abweichend bleiben
+  assert.deepEqual(L.uebernimmGewicht(saetze, 1, 42.5), []); // unverändert
+});
+
+test('Neues Gewicht füllt Sätze ohne Gewicht, ein gelöschtes leert keine', () => {
+  const saetze = [{ wdh: null, kg: 20 }, { wdh: null, kg: null }];
+  L.uebernimmGewicht(saetze, 0, null);
+  assert.equal(saetze[1].kg, 20);
+  saetze[0].kg = null;
+  assert.deepEqual(L.uebernimmGewicht(saetze, 0, 20), []);
+  assert.equal(saetze[1].kg, 20);
+});
+
 test('Eingaben: Komma, leer und ungültig', () => {
   assert.equal(L.liesZahl('kg', ' 72,5 '), 72.5);
   assert.equal(L.liesZahl('kg', '0'), 0);
