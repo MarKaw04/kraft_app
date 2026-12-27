@@ -37,21 +37,21 @@ main{padding-block:16px 110px}
 .punkt{width:32px;height:32px;border-radius:50%;border:2.5px solid var(--soft);flex:none;display:grid;place-items:center}
 .punkt.an{background:var(--top);border-color:var(--top)}.punkt svg{width:18px;stroke:#fff;fill:none;stroke-width:3}
 .ex{border-bottom:1px solid var(--line);padding:18px 0}
-.ex .kopf{display:flex}
+.ex .kopf{display:flex;align-items:center;gap:8px}
 .ex .titel{flex:1!important;display:flex;align-items:center;gap:10px;text-align:start;padding:6px 12px;min-height:48px;touch-action:manipulation;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 .titel h2{font:600 16px/1.25 Barlow,sans-serif}.titel>span{flex:1}.titel .pfeil{transition:transform .15s}.titel[aria-expanded=true] .pfeil{transform:rotate(90deg)}.titel .s{display:block;font-weight:500;font-size:14px;line-height:1.25}
-.ex.zu{padding:8px 0;border:0}.sortieren .ex{padding:5px 0;border:0}.sortieren .inhalt{display:none}.sortieren .titel .pfeil{transform:none}
+.ex.zu{padding:8px 0;border:0}.sortieren .ex{padding:5px 0;border:0}.sortieren :is(.inhalt,.punkte,.einstellungen){display:none}.sortieren .titel .pfeil{transform:none}
 .ex.gezogen{position:relative;z-index:5}.ex.gezogen .titel{background:var(--top);color:#fff;border-color:var(--top);box-shadow:0 8px 24px #0006}.ex.gezogen .titel .s{color:#fff}.ex.gezogen .pfeil{stroke:#fff}
 @media(prefers-reduced-motion:reduce){.titel .pfeil{transition:none}}
-.werkzeug{display:flex;align-items:center;gap:12px;margin-top:12px}.werkzeug button{flex:none}.punkte{margin-left:auto;display:grid;place-items:center;min-width:48px;min-height:48px;padding:0}.punkte[aria-expanded=true]{border-color:var(--act);color:var(--act);box-shadow:inset 0 0 0 1px var(--act)}
-.benchmark{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;font-size:15px;font-weight:600;color:var(--soft)}
-.benchmark i{width:14px;height:14px;border-radius:50%;border:2.5px solid currentColor}
+.punkte{flex:none;display:grid;place-items:center;min-width:48px;min-height:48px;padding:0}.punkte[aria-expanded=true]{border-color:var(--act);color:var(--act);box-shadow:inset 0 0 0 1px var(--act)}
+.benchmark{display:flex;align-items:center;justify-content:center;gap:8px}
+.benchmark i{flex:none;width:14px;height:14px;border-radius:50%;border:2.5px solid currentColor}
 .benchmark[aria-pressed=true]{background:var(--redbg);color:var(--red);border-color:var(--red)}.benchmark[aria-pressed=true] i{background:currentColor}
 .vorwoche{display:flex;align-items:baseline;min-height:53px;flex-wrap:wrap;gap:2px 12px;margin:10px 0}
 .vorwoche strong+.s{flex:1}.vorwoche strong{font:700 36px/1 "Barlow Condensed",sans-serif}
 .benchmarks{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0}.benchmarks b,.benchmarks strong,.benchmarks span{display:block}.benchmarks b{font-size:14px}
 .benchmarks strong{font:700 28px/1.15 "Barlow Condensed",sans-serif;color:var(--red)}
-.anders{font-size:14px;line-height:1.3;color:var(--warn)}
+.anders:not(:empty){margin-top:10px}.anders{font-size:14px;line-height:1.3;color:var(--warn)}
 .saetze{display:grid;grid-template-columns:26px 1fr 1fr 1fr 52px;gap:6px 8px;align-items:center}
 .saetze small{color:var(--soft);font-size:13.5px;text-align:center}
 .saetze input{text-align:center;font:700 23px/1 "Barlow Condensed",sans-serif;padding:4px;min-height:48px}
@@ -76,7 +76,7 @@ nav .w{display:grid;grid-template-columns:1fr 1fr}nav button{background:none;bor
 #hinweis{position:fixed;inset:auto 16px 78px;max-width:568px;margin:auto;background:var(--ink);color:var(--bg);border-radius:12px;padding:6px 8px 6px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px}
 #hinweis button{background:none;text-decoration:underline;flex:none}
 .leer{padding:26px 0;text-align:center}
-.rot{color:var(--red);margin-top:12px}.abstand{margin-top:14px}.einstellungen{border:1.5px solid var(--edge);border-radius:14px;padding:14px 12px 12px;margin-bottom:10px}.einstellungen .gefahr{margin-top:24px}.ex .einstellungen{display:flex;justify-content:space-between;gap:24px;margin:12px 0;padding:12px}.ex .einstellungen .gefahr{margin:0}.zwei label{margin-top:0}form .zwei label{margin-top:14px}
+.rot{color:var(--red);margin-top:12px}.abstand{margin-top:14px}.einstellungen{border:1.5px solid var(--edge);border-radius:14px;padding:14px 12px 12px;margin-bottom:10px}.einstellungen .gefahr{margin-top:24px}.ex .einstellungen{margin:10px 0 0;padding-top:12px}.zwei label{margin-top:0}form .zwei label{margin-top:14px}
 .zeile>span:not(.punkt):not(.s){flex:1}.neu{padding:12px 0;border-bottom:1px solid var(--line);margin-bottom:10px}
 .fuss.oben{margin:16px 0 4px}.fuss button{flex:none}
 #fehler{position:sticky;top:0;z-index:9;background:var(--red);color:light-dark(#fff,#1b0a0b);padding:10px 16px;display:flex;align-items:center;justify-content:center;gap:14px}

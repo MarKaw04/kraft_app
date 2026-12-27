@@ -115,10 +115,11 @@ const ANSICHTEN = {
       const fertig = u.saetze.filter((s) => s.wdh != null).length;
       const anders = L.abweichungen(letzte, u.saetze);
       return `<section class="ex ${zu ? 'zu' : ''}" data-id="${u.id}">
-        <div class="kopf"><button class="titel" data-tu="klappe" aria-expanded="${!zu}">${PFEIL}<span><h2>${name}</h2><span class="s ${istFertig(u) ? 'fertig' : ''}" data-fertig>${fertigText(u)}</span></span></button></div>
+        <div class="kopf"><button class="titel" data-tu="klappe" aria-expanded="${!zu}">${PFEIL}<span><h2>${name}</h2><span class="s ${istFertig(u) ? 'fertig' : ''}" data-fertig>${fertigText(u)}</span></span></button>${punkte('uebungMenue', uebung(u.uebung)?.name, menue)}</div>
+        ${menue ? `<section class="einstellungen" aria-label="Einstellungen zu ${name}"><div class="zwei"><button class="benchmark" data-tu="benchmark" aria-pressed="${u.benchmark}"><i></i>Benchmark</button><button data-tu="tausche">Übung tauschen</button></div>
+        <button class="breit gefahr" data-tu="entferneUebung">Entfernen</button></section>` : ''}
         <div class="inhalt" ${zu ? 'hidden' : ''}>
-        <div class="werkzeug"><button class="benchmark" data-tu="benchmark" aria-pressed="${u.benchmark}"><i></i>Benchmark</button><span class="anders" data-anders role="status">${andersText(t, anders)}</span>${punkte('uebungMenue', uebung(u.uebung)?.name, menue)}</div>
-        ${menue ? `<section class="einstellungen" aria-label="Einstellungen zu ${name}"><button data-tu="tausche">Übung tauschen</button><button class="gefahr" data-tu="entferneUebung">Entfernen</button></section>` : ''}
+        <div class="anders" data-anders role="status">${andersText(t, anders)}</div>
         <div data-vergleich>${vergleich(t, u, letzte, anders)}</div>
         <div class="saetze"><small></small><small>Wdh.</small><small>kg</small><small>RPE</small><small></small>
         ${u.saetze.map((s, j) => `<span class="nr">${j + 1}</span>${Object.entries(FELDER).map(([feld, lang]) =>
