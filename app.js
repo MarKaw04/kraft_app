@@ -301,6 +301,7 @@ async function oeffneFeedback() {
   $('#f-fehler').textContent = '';
   liste.innerHTML = '<p class="s">Lädt …</p>';
   $('#feedback').showModal();
+  merkeVerlauf();
   feld.focus();
   const { data, error } = await db.from('kraft_feedback').select('*').eq('status', 'offen').order('id', { ascending: false });
   liste.innerHTML = error
@@ -364,22 +365,31 @@ function tiefe() {
     default: return 1;
   }
 }
+// Ein offenes Fenster ist ein eigener Schritt. Ein Sprung im Verlauf dauert kurz: Erst wenn er angekommen ist, geht es weiter.
+let springt = false, wache = null;
 function merkeVerlauf() {
-  const ziel = tiefe(), weg = ziel - stelle;
-  if (weg < 0) history.go(weg);
-  for (let i = stelle + 1; i <= ziel; i++) history.pushState({ tiefe: i }, '');
-  stelle = ziel;
+  if (springt) return;
+  const ziel = tiefe() + ($('dialog[open]') ? 1 : 0);
+  if (ziel < stelle) { springt = true; history.go(ziel - stelle); return; }
+  while (stelle < ziel) history.pushState({ tiefe: ++stelle }, '');
+  bewache();
 }
+// Vor dem ersten Tippen überspringt Chrome alle Einträge, Zurück würde die App verlassen. Bis dahin fängt ein CloseWatcher die Taste ab.
+function bewache() {
+  wache?.destroy();
+  wache = null;
+  if (!stelle || !window.CloseWatcher || navigator.userActivation.hasBeenActive) return;
+  wache = new CloseWatcher();
+  wache.onclose = () => { wache = null; history.back(); };
+}
+addEventListener('click', bewache);
+for (const fenster of document.querySelectorAll('dialog')) fenster.addEventListener('close', merkeVerlauf);
 addEventListener('popstate', ({ state }) => {
-  const neu = state?.tiefe ?? 0, fenster = $('dialog[open]');
-  if (neu === stelle) return;
-  // Ein offenes Fenster schließt sich nur, die Ansicht darunter bleibt.
-  if (neu > stelle || fenster) {
-    fenster?.close();
-    history.go(stelle - neu);
-    return;
-  }
+  const neu = state?.tiefe ?? 0, zurueck = !springt && neu < stelle, fenster = $('dialog[open]');
+  springt = false;
   stelle = neu;
+  if (!zurueck) return merkeVerlauf();
+  if (fenster) return fenster.close(); // die Ansicht darunter bleibt
   const knopf = $('#app .zurueck');
   if (knopf) AKTIONEN[knopf.dataset.tu](knopf.dataset);
   else AKTIONEN.reiter({ ziel: 'zyklus' }); // die Übungsliste hat statt des Knopfs die Leiste unten
@@ -415,6 +425,7 @@ function frageNach(titel, text) {
   $('#q-text').textContent = text;
   fenster.returnValue = '';
   fenster.showModal();
+  merkeVerlauf();
   return new Promise((fertig) => fenster.addEventListener('close', () => fertig(fenster.returnValue === 'ja' && !!stand), { once: true }));
 }
 const eingetragen = (uebungen) => {
