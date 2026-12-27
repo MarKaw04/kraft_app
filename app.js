@@ -39,6 +39,7 @@ function gewichte(saetze) {
   if (werte.length > 2) return `${komma(Math.min(...werte))} bis ${komma(Math.max(...werte))} kg`;
   return `${werte.map(komma).join(' und ')} kg`;
 }
+const lageText = (t) => datum(t.datum) + (t.erledigt ? ', erledigt' : '');
 
 const HAKEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l5 5L20 7"/></svg>';
 const PFEIL = '<svg class="pfeil" width="12" height="18" viewBox="0 0 12 18" aria-hidden="true"><path d="M2 2l7 7-7 7"/></svg>';
@@ -123,11 +124,11 @@ const ANSICHTEN = {
         <div class="fuss"><button data-tu="neuerSatz">Satz hinzufügen</button><span class="s" data-summe>${summenText(u, letzte, anders)}</span></div>
         <textarea id="${u.id}-notiz" rows="1" data-notiz placeholder="Bemerkung zur Übung" aria-label="Bemerkung zu ${name}">${h(u.bemerkung)}</textarea></div></section>`;
     }).join('');
-    return seite(`${zurueck('zyklus', `${z.name}, ${wochenName(z, t.woche)}`)}<h1 id="t-titel">${h(t.name)}</h1><p>${datum(t.datum)}${t.erledigt ? ', erledigt' : ''}</p>`,
-      `<div class="zwei"><label>Name<input id="t-name" data-training="name" value="${h(t.name)}"></label><label>Datum<input id="t-datum" type="date" data-training="datum" value="${h(t.datum)}"></label></div>
-      ${t.uebungen.length > 1 ? `<div class="fuss oben"><span class="s">Übung gedrückt halten und ziehen, um sie zu verschieben</span><button data-tu="alleKlappen">${alleZu ? 'Alle aufklappen' : 'Alle zuklappen'}</button></div>` : ''}
+    return seite(`${zurueck('zyklus', `${z.name}, ${wochenName(z, t.woche)}`)}<h1 id="t-titel">${h(t.name)}</h1><p id="t-lage">${lageText(t)}</p>`,
+      `${t.uebungen.length > 1 ? `<div class="fuss oben"><span class="s">Übung gedrückt halten und ziehen, um sie zu verschieben</span><button data-tu="alleKlappen">${alleZu ? 'Alle aufklappen' : 'Alle zuklappen'}</button></div>` : ''}
       <div id="uebungen">${uebungen}</div>
       <button class="breit" data-tu="waehleUebung">Übung hinzufügen</button>
+      <div class="zwei abstand"><label>Name<input id="t-name" data-training="name" value="${h(t.name)}"></label><label>Datum<input id="t-datum" type="date" data-training="datum" value="${h(t.datum)}"></label></div>
       <label>Bemerkung zum Training<textarea id="t-bemerkung" data-training="bemerkung" rows="2">${h(t.bemerkung)}</textarea></label>
       <button class="breit ${t.erledigt ? '' : 'haupt'}" data-tu="schliesseAb">${t.erledigt ? 'Wieder öffnen' : 'Training abschließen'}</button>
       <button class="breit schlicht" data-tu="loescheTraining">Training löschen</button>`);
@@ -530,7 +531,7 @@ const AKTIONEN = {
     if (verloren && !(await frageNach(`${name} entfernen?`, `Darin: ${verloren}.`))) return;
     aendere(`${name} entfernt`, () => { vonHand(); const t = training(); t.uebungen = t.uebungen.filter((x) => x !== u); });
   },
-  neuerSatz(_, element) { vonHand(); const u = eintragVon(element); u.saetze.push({ id: L.neueId(), wdh: null, kg: u.saetze.at(-1)?.kg ?? null, rpe: null }); zeichne(); },
+  neuerSatz(_, element) { vonHand(); const u = eintragVon(element); u.saetze.push({ id: L.neueId(), wdh: null, kg: u.saetze.at(-1)?.kg ?? null, rpe: null }); zeichne(); document.getElementById(`${u.saetze.at(-1).id}-wdh`).focus(); },
   async entferneSatz({ satz }, element) {
     const u = eintragVon(element), { wdh, kg } = u.saetze[satz];
     if (wdh != null && !(await frageNach(`Satz ${+satz + 1} löschen?`, `${uebung(u.uebung).name}: ${wdh} Wiederholungen${kg ? ` mit ${komma(kg)} kg` : ''}.`))) return;
@@ -599,6 +600,7 @@ document.addEventListener('input', ({ target: feld }) => {
   if (d.training) {
     training()[d.training] = feld.value;
     if (d.training === 'name') $('#t-titel').textContent = feld.value || 'Training';
+    if (d.training === 'datum') $('#t-lage').textContent = lageText(training());
   } else if ('notiz' in d) eintragVon(feld).bemerkung = feld.value;
   else if (d.feld) {
     const u = eintragVon(feld), zahl = L.liesZahl(d.feld, feld.value);
@@ -621,11 +623,13 @@ document.addEventListener('change', ({ target: feld }) => {
   kasten.querySelector('[data-anders]').innerHTML = andersText(t, anders);
   kasten.querySelector('[data-vergleich]').innerHTML = vergleich(t, u, letzte, anders);
 });
+// Weiter führt zu den nächsten Wiederholungen. Fehlt im Satz das Gewicht, kommt es zuerst. RPE ist freiwillig und wird angetippt.
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Enter' || !e.target.dataset?.feld) return;
   e.preventDefault();
   const felder = [...document.querySelectorAll('.inhalt:not([hidden]) .saetze input')];
-  felder[felder.indexOf(e.target) + 1]?.focus();
+  const danach = felder.slice(felder.indexOf(e.target) + 1), ohneGewicht = e.target.dataset.feld === 'wdh' && !danach[0].value.trim();
+  (ohneGewicht ? danach[0] : danach.find((f) => f.dataset.feld === 'wdh'))?.focus();
 });
 document.addEventListener('focusin', ({ target }) => { if (target.dataset?.feld || target.id === 'g-wert') target.select(); });
 
