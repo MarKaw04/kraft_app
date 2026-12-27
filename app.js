@@ -353,6 +353,12 @@ function hinweis(text, vorher) {
   clearTimeout(hinweisZeit);
   hinweisZeit = setTimeout(() => ($('#hinweis').hidden = true), 6000);
 }
+// Rückgängig holt den ganzen Stand von vorher zurück. Nach jeder weiteren Änderung gilt es deshalb nicht mehr.
+function verwirfRueckgaengig() {
+  if (!rueckgaengig) return;
+  rueckgaengig = null;
+  $('#hinweis').hidden = true;
+}
 // Die Übungsliste bleibt draußen: Eine neu angelegte Übung verschwindet durch Rückgängig nicht.
 const merke = (anders) => JSON.stringify({ zyklen: stand.zyklen, trainings: stand.trainings, ort: { ...ort, ...anders } });
 function aendere(text, tu) {
@@ -401,7 +407,10 @@ const uebungWaehlen = (tausch) => {
   suche = gruppe = '';
   zeichne(true);
 };
-const vonHand = () => training() && L.vonHandGeaendert(stand, training());
+function vonHand() {
+  verwirfRueckgaengig();
+  if (training()) L.vonHandGeaendert(stand, training());
+}
 function verschiebe(element, um) {
   vonHand();
   const liste = training().uebungen, i = liste.indexOf(eintragVon(element));
