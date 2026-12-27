@@ -29,7 +29,7 @@ main{padding-block:16px 110px}
 .wochen{display:flex;gap:8px;overflow-x:auto;padding:14px 3px 3px;scrollbar-width:none}
 .wochen button{flex:none;border-color:#ffffff80;min-width:58px;background:#ffffff1f;color:#fff;font:700 22px/1 "Barlow Condensed",sans-serif;padding:8px 10px}
 .wochen small{display:block;font:500 13px/1.2 Barlow,sans-serif;margin-top:3px}
-.wochen [aria-current=true]{background:#fff;color:#1b43c9}
+.wochen [aria-current=true]{background:#fff;color:#1b43c9;border-color:#fff;box-shadow:inset 0 0 0 2.5px #1b43c9}
 .zeile{display:flex;align-items:center;gap:12px;width:100%;text-align:start;background:none;border:1.5px solid var(--edge);border-radius:14px;padding:12px;margin-bottom:10px;font-weight:400}
 .zeile.flach{border-width:0 0 1px;border-radius:0;margin:0;border-color:var(--line)}.pfeil{flex:none;stroke:var(--act);fill:none;stroke-width:2.5}
 .zyklus{border:1.5px solid var(--edge);border-radius:14px;margin-bottom:10px;padding:0 10px 10px 0}.zyklus .zeile{border:0;margin:0;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}.zyklus .menue{margin:0 0 0 12px}
@@ -58,17 +58,23 @@ main{padding-block:16px 110px}
 .saetze .nr{color:var(--soft);font-weight:600}
 .saetze button{margin-left:8px;padding:0;color:var(--soft);font-size:22px;font-weight:400}
 .s.fertig{color:var(--act);font-weight:600}.fertig svg{width:16px;height:16px;margin-right:4px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:3.5}
+.zeichnen path{stroke-dasharray:22;animation:zeichnen .25s ease-out}@keyframes zeichnen{from{stroke-dashoffset:22}}
+@media(prefers-reduced-motion:reduce){.zeichnen path{animation:none}}
 .falsch{border-color:var(--red)!important;background:var(--redbg)!important}
 .fuss{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0}
-.menue{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.menue{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.menue .gefahr{margin-left:auto}
 label{display:block;font-weight:600;margin-top:14px}label input,label select,label textarea{margin-top:5px;font-weight:400}
 .zwei{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .wahl{display:flex;align-items:center;gap:12px;min-height:44px}.wahl input{width:24px;min-height:24px;height:24px;margin:0;accent-color:#1b43c9}
-.gruppen{display:flex;gap:8px;overflow-x:auto;padding:12px 3px;scrollbar-width:none}.gruppen button{flex:none}.gruppen [aria-pressed=true]{border-color:var(--top);background:var(--top);color:#fff}
+.gruppen{display:flex;gap:8px;overflow-x:auto;padding:12px 3px;scrollbar-width:none}.gruppen button{flex:none}.gruppen [aria-pressed=true]{border-color:var(--top);background:var(--top);color:#fff;box-shadow:inset 0 0 0 2px #fff}.gruppen svg{width:16px;height:16px;margin-right:6px;vertical-align:-2px;fill:none;stroke:currentColor;stroke-width:3.5}
+.notiz{color:var(--soft);font-size:14px;margin-top:8px}.notiz textarea{color:var(--ink);font-size:16px}
+.leiste{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding-block:8px calc(8px + env(safe-area-inset-bottom,0px))}
+.leiste .w{display:flex;align-items:center;justify-content:space-between;gap:12px}.leiste button{min-height:50px}.leiste button:only-child{width:100%}
+html:has(.leiste){scroll-padding-bottom:80px}
 nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0)}
 nav .w{display:grid;grid-template-columns:1fr 1fr}nav button{background:none;border:0;border-radius:0;min-height:56px;color:var(--soft)}nav [aria-current=true]{color:var(--act);box-shadow:inset 0 3px var(--act)}
-#hinweis{position:fixed;inset:auto 16px 70px;max-width:568px;margin:auto;background:var(--ink);color:var(--bg);border-radius:12px;padding:6px 8px 6px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px}
-#hinweis button{background:none;text-decoration:underline}
+#hinweis{position:fixed;inset:auto 16px 78px;max-width:568px;margin:auto;background:var(--ink);color:var(--bg);border-radius:12px;padding:6px 8px 6px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px}
+#hinweis button{background:none;text-decoration:underline;flex:none}
 .leer{padding:26px 0;text-align:center}
 .rot{color:var(--red);margin-top:12px}.abstand{margin-top:14px}button.abgesetzt{margin-top:36px}.zwei label{margin-top:0}form .zwei label{margin-top:14px}
 .zeile>span:not(.punkt):not(.s){flex:1}.neu{padding:12px 0;border-bottom:1px solid var(--line);margin-bottom:10px}

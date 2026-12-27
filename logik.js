@@ -52,6 +52,12 @@ export const quelleFuer = (stand, zyklus, woche) =>
   wochenDavor(stand, zyklus, woche).find((q) => trainingsIn(stand, q.zyklus, q.woche).length);
 
 const gemacht = (saetze) => saetze.filter((s) => s.wdh != null);
+// Wie weit ist das Training? Ein Satz zählt, sobald Wiederholungen eingetragen sind.
+export function fortschritt(training) {
+  const saetze = training.uebungen.flatMap((u) => u.saetze);
+  return { fertig: saetze.filter((s) => s.wdh != null).length, gesamt: saetze.length };
+}
+
 export const summe = (saetze) => saetze.reduce((n, s) => n + (s.wdh ?? 0), 0);
 
 // Die letzten Werte dieser Übung vor diesem Training, bevorzugt aus dem gleichnamigen Training

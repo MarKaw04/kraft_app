@@ -106,7 +106,8 @@ const ANSICHTEN = {
 
   training() {
     const t = training(), z = zyklus(t.zyklus);
-    const alleZu = t.uebungen.every((u) => ort.zu?.[u.id]);
+    const alleZu = t.uebungen.every((u) => ort.zu?.[u.id]), leer = !t.uebungen.length;
+    const abschliessen = (klasse) => `<button class="${klasse}" data-tu="schliesseAb">${t.erledigt ? 'Wieder öffnen' : 'Training abschließen'}</button>`;
     const uebungen = t.uebungen.map((u, i) => {
       const letzte = L.letzteWerte(stand, t, u.uebung);
       const name = h(uebung(u.uebung)?.name), zu = !!ort.zu?.[u.id], menue = ort.menue === u.id;
@@ -114,7 +115,7 @@ const ANSICHTEN = {
       const anders = L.abweichungen(letzte, u.saetze);
       return `<section class="ex ${zu ? 'zu' : ''}" data-id="${u.id}">
         <div class="kopf"><button class="titel" data-tu="klappe" aria-expanded="${!zu}">${PFEIL}<span><h2>${name}</h2><span class="s ${istFertig(u) ? 'fertig' : ''}" data-fertig>${fertigText(u)}</span></span></button><button data-tu="uebungMenue" aria-expanded="${menue}" aria-label="Mehr zu ${name}">Mehr</button></div>
-        ${menue ? `<div class="menue"><button data-tu="tausche">Übung tauschen</button><button data-tu="hoch" ${i ? '' : 'disabled'}>Nach oben</button><button data-tu="runter" ${i < t.uebungen.length - 1 ? '' : 'disabled'}>Nach unten</button><button data-tu="entferneUebung">Entfernen</button></div>` : ''}
+        ${menue ? `<div class="menue"><button data-tu="tausche">Übung tauschen</button><button data-tu="hoch" ${i ? '' : 'disabled'}>Nach oben</button><button data-tu="runter" ${i < t.uebungen.length - 1 ? '' : 'disabled'}>Nach unten</button><button class="gefahr" data-tu="entferneUebung">Entfernen</button></div>` : ''}
         <div class="inhalt" ${zu ? 'hidden' : ''}>
         <button class="benchmark" data-tu="benchmark" aria-pressed="${u.benchmark}"><i></i>Benchmark</button><span class="anders" data-anders role="status">${andersText(t, anders)}</span>
         <div data-vergleich>${vergleich(t, u, letzte, anders)}</div>
@@ -123,16 +124,18 @@ const ANSICHTEN = {
           `<input id="${s.id}-${feld}" data-satz="${j}" data-feld="${feld}" inputmode="${feld === 'wdh' ? 'numeric' : 'decimal'}" enterkeyhint="next" autocomplete="off" aria-label="Satz ${j + 1}, ${lang}" value="${s[feld] == null ? '' : komma(s[feld])}">`).join('')}<button data-tu="entferneSatz" data-satz="${j}" aria-label="Satz ${j + 1} entfernen">×</button>`).join('')}</div>
         <p class="s rot" data-ungueltig role="alert" hidden></p>
         <div class="fuss"><button data-tu="neuerSatz">Satz hinzufügen</button><span class="s" data-summe>${summenText(u, letzte, anders)}</span></div>
-        <textarea id="${u.id}-notiz" rows="1" data-notiz placeholder="Bemerkung zur Übung" aria-label="Bemerkung zu ${name}">${h(u.bemerkung)}</textarea></div></section>`;
+        <label class="notiz">Bemerkung<textarea id="${u.id}-notiz" rows="1" data-notiz aria-label="Bemerkung zu ${name}">${h(u.bemerkung)}</textarea></label></div></section>`;
     }).join('');
     return seite(`${zurueck('zyklus', `${z.name}, ${wochenName(z, t.woche)}`)}<h1 id="t-titel">${h(t.name)}</h1><p id="t-lage">${lageText(t)}</p>`,
       `${t.uebungen.length > 1 ? `<div class="fuss oben"><span class="s">Übung gedrückt halten und ziehen, um sie zu verschieben</span><button data-tu="alleKlappen">${alleZu ? 'Alle aufklappen' : 'Alle zuklappen'}</button></div>` : ''}
       <div id="uebungen">${uebungen}</div>
-      <button class="breit" data-tu="waehleUebung">Übung hinzufügen</button>
+      ${leer ? '<div class="leer"><h2>Noch keine Übungen</h2><p class="s">Füg unten deine erste Übung hinzu. Danach trägst du hier deine Sätze ein.</p></div>' : '<button class="breit" data-tu="waehleUebung">Übung hinzufügen</button>'}
       <div class="zwei abstand"><label>Name<input id="t-name" data-training="name" value="${h(t.name)}"></label><label>Datum<input id="t-datum" type="date" data-training="datum" value="${h(t.datum)}"></label></div>
       <label>Bemerkung zum Training<textarea id="t-bemerkung" data-training="bemerkung" rows="2">${h(t.bemerkung)}</textarea></label>
-      <button class="breit ${t.erledigt ? '' : 'haupt'}" data-tu="schliesseAb">${t.erledigt ? 'Wieder öffnen' : 'Training abschließen'}</button>
-      <button class="breit gefahr abgesetzt" data-tu="loescheTraining">Training löschen</button>`);
+      ${leer ? abschliessen('breit') : ''}
+      <button class="breit gefahr abgesetzt" data-tu="loescheTraining">Training löschen</button>`)
+      + `<div class="leiste"><div class="w">${leer ? '<button class="haupt" data-tu="waehleUebung">Übung hinzufügen</button>'
+        : `<span id="t-fortschritt">${fortschrittText(t)}</span>${abschliessen(t.erledigt ? '' : 'haupt')}`}</div></div>`;
   },
 
   formular() {
@@ -168,7 +171,7 @@ const ANSICHTEN = {
     const imTraining = !!ort.training;
     return seite(`${imTraining ? zurueck('training', 'Zurück zum Training') : oben('<span></span>')}<h1>${imTraining ? (ort.tausch ? 'Übung tauschen' : 'Übung auswählen') : 'Übungen'}</h1><p>${stand.uebungen.length} Übungen in deiner Liste</p>`,
       `<input id="suche" type="search" placeholder="Suchen oder neue Übung eingeben" aria-label="Übung suchen" value="${h(suche)}">
-      <div class="gruppen">${['', ...GRUPPEN].map((g) => `<button data-tu="gruppe" data-gruppe="${g}" aria-pressed="${gruppe === g}">${g || 'Alle'}</button>`).join('')}</div>
+      <div class="gruppen">${['', ...GRUPPEN].map((g) => `<button data-tu="gruppe" data-gruppe="${g}" aria-pressed="${gruppe === g}">${gruppe === g ? HAKEN : ''}${g || 'Alle'}</button>`).join('')}</div>
       <div id="treffer">${treffer()}</div>`);
   },
 };
@@ -177,6 +180,10 @@ const istFertig = (u) => u.saetze.length > 0 && u.saetze.every((s) => s.wdh != n
 const fertigText = (u) => {
   const fertig = u.saetze.filter((s) => s.wdh != null).length;
   return istFertig(u) ? `${HAKEN}fertig` : `${fertig} von ${u.saetze.length} Sätzen`;
+};
+const fortschrittText = (t) => {
+  const { fertig, gesamt } = L.fortschritt(t);
+  return `<b>${fertig} von ${gesamt}</b> ${gesamt === 1 ? 'Satz' : 'Sätzen'}`;
 };
 const wocheVon = (t, wert) => `Woche ${wert.woche}${wert.zyklus.id === t.zyklus ? '' : ', ' + h(wert.zyklus.name)}`;
 // Im Deload ist weniger Gewicht gewollt, dort gibt es keinen Hinweis.
@@ -323,14 +330,20 @@ async function speichereFeedback(knopf) {
 
 // --- Zeichnen, Hinweise, Speichern
 const fehlerText = (text) => (/fetch|network/i.test(text) ? 'Keine Verbindung' : text);
+// Je Tiefe die Stelle der Seite, an der ich war. Wer zurückkommt, landet wieder dort.
+const stellen = [];
+let gezeigt = 0;
 function zeichne(nachOben) {
+  const ebene = tiefe(), zurueck = ebene < gezeigt;
+  if (ebene > gezeigt) stellen[gezeigt] = scrollY;
+  gezeigt = ebene;
   const leiste = ort.ansicht === 'zyklus' || (ort.ansicht === 'uebungen' && !ort.training);
   $('#app').innerHTML = ANSICHTEN[ort.ansicht]() + (leiste
     ? `<nav><div class="w"><button data-tu="reiter" data-ziel="zyklus" aria-current="${ort.ansicht === 'zyklus'}">Training</button><button data-tu="reiter" data-ziel="uebungen" aria-current="${ort.ansicht === 'uebungen'}">Übungen</button></div></nav>` : '');
-  const woche = $('.wochen [aria-current=true]');
-  if (woche) woche.parentNode.scrollLeft = woche.offsetLeft - woche.parentNode.offsetLeft - 90;
+  const gewaehlt = $('.wochen [aria-current=true], .gruppen [aria-pressed=true]');
+  if (gewaehlt) gewaehlt.parentNode.scrollLeft = gewaehlt.offsetLeft - gewaehlt.parentNode.offsetLeft - 90;
   if (nachOben) {
-    scrollTo(0, 0);
+    scrollTo(0, (zurueck && stellen[ebene]) || 0);
     $('#hinweis').hidden = true;
   }
   merkeOrt();
@@ -410,7 +423,7 @@ function verwirfRueckgaengig() {
   $('#hinweis').hidden = true;
 }
 // Die Übungsliste bleibt draußen: Eine neu angelegte Übung verschwindet durch Rückgängig nicht.
-const merke = (anders) => JSON.stringify({ zyklen: stand.zyklen, trainings: stand.trainings, ort: { ...ort, ...anders } });
+const merke = (anders) => JSON.stringify({ zyklen: stand.zyklen, trainings: stand.trainings, ort: { ...ort, ...anders }, stelle: scrollY });
 function aendere(text, tu) {
   const vorher = merke();
   tu();
@@ -581,11 +594,12 @@ const AKTIONEN = {
   schliesseFeedback: () => $('#feedback').close(),
   rueckgaengig() {
     if (!rueckgaengig) return;
-    const vorher = JSON.parse(rueckgaengig);
+    const vorher = JSON.parse(rueckgaengig), insTraining = vorher.ort.ansicht === 'training' && ort.ansicht !== 'training';
     Object.assign(stand, { zyklen: vorher.zyklen, trainings: vorher.trainings });
     ort = vorher.ort;
     rueckgaengig = null;
     zeichne();
+    if (insTraining) scrollTo(0, vorher.stelle);
     $('#hinweis').hidden = true;
   },
   sichereJetzt: () => sichere(),
@@ -630,9 +644,14 @@ document.addEventListener('input', ({ target: feld }) => {
     u.saetze[d.satz][d.feld] = zahl;
     const kasten = feld.closest('.ex'), letzte = L.letzteWerte(stand, training(), u.uebung);
     kasten.querySelector('[data-summe]').textContent = summenText(u, letzte, L.abweichungen(letzte, u.saetze));
-    const lage = kasten.querySelector('[data-fertig]');
-    lage.innerHTML = fertigText(u);
-    lage.classList.toggle('fertig', istFertig(u));
+    const lage = kasten.querySelector('[data-fertig]'), fertig = istFertig(u);
+    // Der Haken zeichnet sich nur im Moment des Fertigwerdens. Bleibt die Übung fertig, bleibt er unberührt.
+    if (!fertig || !lage.classList.contains('fertig')) {
+      lage.innerHTML = fertigText(u);
+      lage.classList.toggle('zeichnen', fertig);
+    }
+    lage.classList.toggle('fertig', fertig);
+    $('#t-fortschritt').innerHTML = fortschrittText(training());
   } else return;
   vonHand();
   sichereBald();
@@ -808,7 +827,8 @@ async function starte() {
     pruefeOrt();
     zeichne(true);
   } catch (fehler) {
-    $('#app').innerHTML = seite('<h1>Kraft</h1>', `<div class="leer"><h2>Die Daten sind gerade nicht erreichbar</h2><p class="s">${h(fehler.message)}</p></div><button class="haupt breit" data-tu="neuLaden">Noch einmal versuchen</button>`);
+    const text = fehlerText(fehler.message);
+    $('#app').innerHTML = seite('<h1>Kraft</h1>', `<div class="leer"><h2>Die Daten sind gerade nicht erreichbar</h2><p class="s">${text === 'Keine Verbindung' ? 'Keine Verbindung. Prüf dein Internet und versuch es noch einmal.' : h(text)}</p></div><button class="haupt breit" data-tu="neuLaden">Noch einmal versuchen</button>`);
   }
 }
 AKTIONEN.neuLaden = () => starte();
