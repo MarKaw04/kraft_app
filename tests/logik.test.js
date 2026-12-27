@@ -205,3 +205,8 @@ test('Eingaben: Komma, leer und ungültig', () => {
   for (const [feld, text] of [['wdh', '7,5'], ['wdh', '-1'], ['rpe', '11'], ['rpe', '0'], ['rpe', '8,25'], ['kg', 'abc'], ['kg', '1e3']])
     assert.equal(L.liesZahl(feld, text), undefined, `${feld} ${text}`);
 });
+
+test('Fortschritt zählt Sätze mit Wiederholungen über alle Übungen, auch null Wiederholungen', () => {
+  assert.deepEqual(L.fortschritt(training('A', 1, 'Oben', '', eintrag('bank', '6 0 - -', 80), eintrag('rudern', '8 -', 40))), { fertig: 3, gesamt: 6 });
+  assert.deepEqual(L.fortschritt(training('A', 1, 'Leer', '')), { fertig: 0, gesamt: 0 });
+});
