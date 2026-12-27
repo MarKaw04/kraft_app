@@ -44,6 +44,7 @@ const lageText = (t) => datum(t.datum) + (t.erledigt ? ', erledigt' : '');
 const HAKEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l5 5L20 7"/></svg>';
 const PFEIL = '<svg class="pfeil" width="12" height="18" viewBox="0 0 12 18" aria-hidden="true"><path d="M2 2l7 7-7 7"/></svg>';
 const LINKS = '<svg width="12" height="18" viewBox="0 0 12 18" fill="none" stroke="currentColor" stroke-width="3" style="flex:none" aria-hidden="true"><path d="M10 2L3 9l7 7"/></svg>';
+const PUNKTE = '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
 const punkt = (an) => `<span class="punkt ${an ? 'an' : ''}">${an ? HAKEN : ''}</span>`;
 const FEEDBACK = '<button data-tu="oeffneFeedback">Feedback</button>';
 const oben = (knopf) => `<div class="reihe oben">${knopf}${FEEDBACK}</div>`;
@@ -114,10 +115,10 @@ const ANSICHTEN = {
       const fertig = u.saetze.filter((s) => s.wdh != null).length;
       const anders = L.abweichungen(letzte, u.saetze);
       return `<section class="ex ${zu ? 'zu' : ''}" data-id="${u.id}">
-        <div class="kopf"><button class="titel" data-tu="klappe" aria-expanded="${!zu}">${PFEIL}<span><h2>${name}</h2><span class="s ${istFertig(u) ? 'fertig' : ''}" data-fertig>${fertigText(u)}</span></span></button><button data-tu="uebungMenue" aria-expanded="${menue}" aria-label="Mehr zu ${name}">Mehr</button></div>
-        ${menue ? `<div class="menue"><button data-tu="tausche">Übung tauschen</button><button data-tu="hoch" ${i ? '' : 'disabled'}>Nach oben</button><button data-tu="runter" ${i < t.uebungen.length - 1 ? '' : 'disabled'}>Nach unten</button><button class="gefahr" data-tu="entferneUebung">Entfernen</button></div>` : ''}
+        <div class="kopf"><button class="titel" data-tu="klappe" aria-expanded="${!zu}">${PFEIL}<span><h2>${name}</h2><span class="s ${istFertig(u) ? 'fertig' : ''}" data-fertig>${fertigText(u)}</span></span></button></div>
         <div class="inhalt" ${zu ? 'hidden' : ''}>
-        <button class="benchmark" data-tu="benchmark" aria-pressed="${u.benchmark}"><i></i>Benchmark</button><span class="anders" data-anders role="status">${andersText(t, anders)}</span>
+        <div class="werkzeug"><button class="benchmark" data-tu="benchmark" aria-pressed="${u.benchmark}"><i></i>Benchmark</button><span class="anders" data-anders role="status">${andersText(t, anders)}</span><button class="punkte" data-tu="uebungMenue" aria-expanded="${menue}" aria-label="Einstellungen zu ${name}">${PUNKTE}</button></div>
+        ${menue ? `<div class="menue"><button data-tu="tausche">Übung tauschen</button><button data-tu="hoch" ${i ? '' : 'disabled'}>Nach oben</button><button data-tu="runter" ${i < t.uebungen.length - 1 ? '' : 'disabled'}>Nach unten</button><button class="gefahr" data-tu="entferneUebung">Entfernen</button></div>` : ''}
         <div data-vergleich>${vergleich(t, u, letzte, anders)}</div>
         <div class="saetze"><small></small><small>Wdh.</small><small>kg</small><small>RPE</small><small></small>
         ${u.saetze.map((s, j) => `<span class="nr">${j + 1}</span>${Object.entries(FELDER).map(([feld, lang]) =>
