@@ -14,7 +14,7 @@ Antworte El Marc auf Deutsch und erkläre Änderungen in einfachen Worten.
 1. Arbeite nur an Tickets, die El Marc freigegeben hat.
 2. **Freigabe erkennen:** Freigegeben ist ein Ticket mit dem Etikett `ready-for-agent`. Setze es nur, wenn El Marc ausdrücklich zugestimmt hat.
 3. Lege für jedes Ticket einen eigenen Branch an. Ändere den Hauptstand (`main`) nie direkt.
-4. Schreib Tests zur Änderung und führe sie aus.
+4. Schreib Tests zur Änderung und führe sie aus. Behebst du einen Fehler, schreib zuerst einen Test, der ihn zeigt. Geht das nicht automatisch, nenn im Pull Request den Grund und wie du stattdessen geprüft hast.
 5. Push nur deinen Branch und öffne einen Pull Request. Beschreibe darin, was sich ändert, und füge die Ausgabe der Tests ein.
 6. Übernimm Pull Requests nie selbst. Das macht nur El Marc.
 7. Passwörter, Schlüssel und persönliche Daten gehören nie ins Repository.
