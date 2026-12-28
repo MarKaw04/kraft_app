@@ -1,11 +1,13 @@
 ---
 name: ux-design
-description: Designregeln von El Marc für Bedienung, Formulare und Bewegung. Nutzen, wenn eine Ansicht, ein Knopf, ein Formular, ein Menü, eine Meldung oder eine Animation entworfen, geändert oder beurteilt wird.
+description: Designregeln von El Marc für Bedienung, Formulare, Bewegung und Aussehen. Nutzen, wenn eine Ansicht, ein Knopf, ein Formular, ein Menü, eine Meldung, ein Diagramm oder eine Animation entworfen, geändert oder beurteilt wird, auch wenn es nur um Farbe, Schrift oder Abstände geht.
 ---
 
 # UX-Design
 
-Geh bei jeder Ansicht, die du baust oder änderst, alle 24 Regeln durch und entscheide je Regel: passt, verletzt oder trifft hier nicht zu. Fertig bist du, wenn zu jeder Regel eine Entscheidung steht. Beim Beurteilen meldest du nur die Verletzungen, mit Stelle und Vorschlag.
+Geh bei jeder Ansicht, die du baust oder änderst, alle 37 Regeln durch und entscheide je Regel: passt, verletzt oder trifft hier nicht zu. Fertig bist du, wenn zu jeder Regel eine Entscheidung steht. Beim Beurteilen meldest du nur die Verletzungen, mit Stelle und Vorschlag.
+
+Die Regeln 1 bis 24 zu Bedienung und Bewegung stehen hier, die Regeln 25 bis 37 zum Aussehen in [aussehen.md](aussehen.md). Lies beide Dateien, bevor du eine Ansicht entwirfst, änderst oder beurteilst.
 
 Entscheidungen von El Marc in den Tickets gehen vor. Widerspricht eine Regel einer solchen Entscheidung, melde es nur.
 
@@ -18,6 +20,7 @@ Widersprechen sich Regeln, gilt diese Reihenfolge:
 1. **Sicherheit und Tempo:** Eingaben gehen nie verloren, und jede Eingabe reagiert sofort. Keine Animation hält die nächste Eingabe auf.
 2. **Häufigkeit:** Was oft benutzt wird, bewegt sich kaum oder gar nicht.
 3. **Bewegung:** Erst danach zählen die Regeln zur Bewegung.
+4. **Aussehen:** Die Regeln 25 bis 37 geben nach, wo sie das Bedienen erschweren.
 
 ## Knöpfe und Auswahl
 
@@ -119,7 +122,9 @@ Wechselt die Markierung zwischen wenigen sichtbaren Reitern, wandert sie vom alt
 
 ## Herkunft
 
-Sinngemäß übersetzt aus zwei Videos, die El Marc ausgewählt hat:
+Die Regeln 25 bis 37 stammen aus „unslop“ von Damir Sokolovsky, Einzelheiten stehen in `aussehen.md`.
+
+Die übrigen sind sinngemäß übersetzt aus zwei Videos, die El Marc ausgewählt hat:
 - Regeln 2, 4, 9, 13 und 15 bis 20: https://www.instagram.com/reel/DgOXXIOtR2O/
 - Regeln 1, 3, 5 bis 8, 10 bis 12 und 14: https://www.instagram.com/reel/DgWIRkYtR2T/
 - Regeln 21 bis 24 und `bewegungen.md`: Namen aus einem dritten Video, Einzelheiten stehen dort.
