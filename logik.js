@@ -58,6 +58,9 @@ export function fortschritt(training) {
   return { fertig: saetze.filter((s) => s.wdh != null).length, gesamt: saetze.length };
 }
 
+// Welche Übungen eines Trainings zugeklappt sind: beim Öffnen und bei „Alle zuklappen“ alle
+export const klappen = (training, zu) => Object.fromEntries(training.uebungen.map((u) => [u.id, zu]));
+
 export const summe = (saetze) => saetze.reduce((n, s) => n + (s.wdh ?? 0), 0);
 
 // Die letzten Werte dieser Übung vor diesem Training, bevorzugt aus dem gleichnamigen Training

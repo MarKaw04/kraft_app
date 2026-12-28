@@ -106,7 +106,7 @@ const ANSICHTEN = {
       (archiv ? oben(`<button class="zurueck" data-tu="archiv">${LINKS}Zyklen</button>`) : '') + `<div class="reihe"><h1>${archiv ? 'Archiv' : 'Zyklen'}</h1>${archiv ? '' : KOPFKNOEPFE}</div>`,
       (karten || leer) + (archiv ? '' : `<button class="haupt breit" data-tu="neuerZyklus">Neuer Zyklus</button>
         ${imArchiv ? `<button class="breit" data-tu="archiv">Archiv öffnen (${imArchiv})</button>` : ''}
-        <div class="zwei"><button class="breit schlicht" data-tu="oeffnePasswort">Passwort ändern</button><button class="breit schlicht" data-tu="abmelden">Abmelden</button></div>`));
+        <div class="zwei"><button class="breit" data-tu="oeffnePasswort">Passwort ändern</button><button class="breit" data-tu="abmelden">Abmelden</button></div>`));
   },
 
   zyklus() {
@@ -241,7 +241,7 @@ function summenText(u, letzte, anders) {
   if (!letzte || u.benchmark || anders.length) return `Heute ${heute}`;
   const vorher = L.summe(letzte.saetze), mehr = heute - vorher;
   if (u.saetze.some((s) => s.wdh == null)) return `Heute ${heute} von ${vorher}`;
-  return `Heute ${heute}, ${mehr > 0 ? `+${mehr}` : mehr < 0 ? `−${-mehr}` : 'gleich'}`;
+  return `Heute ${heute}, ${mehr > 0 ? `+${mehr} gegenüber` : mehr < 0 ? `−${-mehr} gegenüber` : 'gleich wie'} Woche ${letzte.woche}`;
 }
 function treffer() {
   const text = suche.trim(), klein = text.toLowerCase();
@@ -582,11 +582,11 @@ const AKTIONEN = {
     zeichne(true);
   },
   // Training
-  oeffneTraining({ id }) { Object.assign(ort, { ansicht: 'training', training: id }); zeichne(true); },
+  oeffneTraining({ id }) { Object.assign(ort, { ansicht: 'training', training: id, zu: L.klappen(training(id), true) }); zeichne(true); },
   klappe(_, element) { const { id } = eintragVon(element); ort.zu = { ...ort.zu, [id]: !ort.zu?.[id] }; zeichne(); },
   alleKlappen() {
     const liste = training().uebungen, zu = !liste.every((u) => ort.zu?.[u.id]);
-    ort.zu = { ...ort.zu, ...Object.fromEntries(liste.map((u) => [u.id, zu])) };
+    ort.zu = L.klappen(training(), zu);
     ort.menue = null;
     zeichne();
   },

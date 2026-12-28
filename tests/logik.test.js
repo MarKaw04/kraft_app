@@ -210,3 +210,9 @@ test('Fortschritt zählt Sätze mit Wiederholungen über alle Übungen, auch nul
   assert.deepEqual(L.fortschritt(training('A', 1, 'Oben', '', eintrag('bank', '6 0 - -', 80), eintrag('rudern', '8 -', 40))), { fertig: 3, gesamt: 6 });
   assert.deepEqual(L.fortschritt(training('A', 1, 'Leer', '')), { fertig: 0, gesamt: 0 });
 });
+
+test('Beim Öffnen eines Trainings sind alle Übungen zugeklappt', () => {
+  const t = training('A', 1, 'Tag 1', '2026-12-28', eintrag('Bank', '5 5', 80), eintrag('Beuge', '5 5', 100));
+  assert.deepEqual(L.klappen(t, true), { [t.uebungen[0].id]: true, [t.uebungen[1].id]: true });
+  assert.deepEqual(L.klappen({ uebungen: [] }, true), {});
+});
