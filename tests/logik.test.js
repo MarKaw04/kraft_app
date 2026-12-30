@@ -50,14 +50,34 @@ test('Vorwoche: eine ausgelassene Woche wird übersprungen', () => {
   assert.equal(L.letzteWerte(s, s.trainings[2], 'dips'), null);
 });
 
-test('Vorwoche: das gleichnamige Training geht vor', () => {
+test('Vorwoche: verglichen wird nur mit dem gleichnamigen Training', () => {
   const z = zyklus('A', '2026-12-07', 4);
   const s = stand([z], [
-    training('A', 1, 'Schwer', '2026-12-07', eintrag('bank', '5 5', 90)),
-    training('A', 1, 'Leicht', '2026-12-10', eintrag('bank', '12 12', 60)),
-    training('A', 2, 'Schwer', '2026-12-14', eintrag('bank', '- -', 90)),
+    training('A', 1, 'Unterkörper', '2026-12-07', eintrag('strecker', '10 10', 60)),
+    training('A', 1, 'Ganzkörper', '2026-12-10', eintrag('strecker', '15 15', 40), eintrag('presse', '8 8', 120)),
+    training('A', 2, 'Ganzkörper', '2026-12-17', eintrag('strecker', '16 16', 40)),
+    training('A', 2, 'Unterkörper', '2026-12-14', eintrag('strecker', '- -', 60)),
+    training('A', 3, ' unterkörper ', '2026-12-21', eintrag('strecker', '- -', 60)),
   ]);
-  assert.deepEqual(wdh(L.letzteWerte(s, s.trainings[2], 'bank')), [5, 5]);
+  const [, , ganz2, unter2, unter3] = s.trainings;
+  assert.deepEqual(wdh(L.letzteWerte(s, ganz2, 'strecker')), [15, 15]);
+  assert.deepEqual(wdh(L.letzteWerte(s, unter2, 'strecker')), [10, 10]);
+  // In Woche 2 gibt es nur Werte vom Ganzkörpertag, also gilt Unterkörper aus Woche 1
+  assert.equal(L.letzteWerte(s, unter3, 'strecker').woche, 1);
+  assert.deepEqual(wdh(L.letzteWerte(s, unter3, 'strecker')), [10, 10]);
+  assert.equal(L.letzteWerte(s, unter2, 'presse'), null);
+});
+
+test('Startgewicht: zuerst vom gleichen Trainingstag, sonst von einem anderen', () => {
+  const z = zyklus('A', '2026-12-07', 4);
+  const s = stand([z], [
+    training('A', 1, 'Unterkörper', '2026-12-07', eintrag('strecker', '10 10', 60)),
+    training('A', 2, 'Ganzkörper', '2026-12-17', eintrag('strecker', '16 16', 40), eintrag('presse', '8 8', 120)),
+    training('A', 3, 'Unterkörper', '2026-12-21'),
+  ]);
+  const kg = (uebung) => L.fuegeUebungHinzu(s, s.trainings[2], uebung).saetze[0].kg;
+  assert.equal(kg('strecker'), 60);
+  assert.equal(kg('presse'), 120);
 });
 
 test('Vorwoche: nach dem Deload gilt die letzte normale Woche des alten Zyklus, auch wenn er archiviert ist', () => {
