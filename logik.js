@@ -72,7 +72,7 @@ export function letzteWerte(stand, training, uebung, passt = (t) => tagName(t) =
       .filter(passt)
       .map((t) => t.uebungen.find((u) => u.uebung === uebung && gemacht(u.saetze).length))
       .filter(Boolean);
-    if (treffer.length) return { ...q, saetze: gemacht(treffer.at(-1).saetze) };
+    if (treffer.length) return { ...q, saetze: gemacht(treffer.at(-1).saetze), bemerkung: treffer.at(-1).bemerkung };
   }
   return null;
 }

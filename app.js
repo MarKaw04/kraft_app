@@ -155,7 +155,8 @@ const ANSICHTEN = {
           `<input id="${s.id}-${feld}" data-satz="${j}" data-feld="${feld}" inputmode="${feld === 'wdh' ? 'numeric' : 'decimal'}" enterkeyhint="next" autocomplete="off" aria-label="Satz ${j + 1}, ${lang}" value="${s[feld] == null ? '' : komma(s[feld])}">`).join('')}<button data-tu="entferneSatz" data-satz="${j}" aria-label="Satz ${j + 1} entfernen">×</button>`).join('')}</div>
         <p class="s rot" data-ungueltig role="alert" hidden></p>
         <div class="fuss"><button data-tu="neuerSatz">Satz hinzufügen</button><span class="s" data-summe>${summenText(u, letzte, anders)}</span></div>
-        <label class="notiz">Bemerkung<textarea id="${u.id}-notiz" rows="1" data-notiz aria-label="Bemerkung zu ${name}">${h(u.bemerkung)}</textarea></label></div></section>`;
+        <label class="notiz">Bemerkung<textarea id="${u.id}-notiz" rows="1" data-notiz aria-label="Bemerkung zu ${name}">${h(u.bemerkung)}</textarea></label>
+        <div data-davor>${bemerkungDavor(t, letzte)}</div></div></section>`;
     }).join('');
     return seite(`${zurueck('zyklus', `${z.name}, ${wochenName(z, t.woche)}`)}<div class="reihe"><div><h1 id="t-titel">${h(t.name)}</h1><p id="t-lage">${lageText(t)}</p></div>${punkte('menue', t.name, ort.menue === t.id, t.id)}</div>`,
       `${ort.menue === t.id ? `<section class="einstellungen" aria-label="Einstellungen"><div class="zwei"><label>Name<input id="t-name" data-training="name" value="${h(t.name)}"></label><label>Datum<input id="t-datum" type="date" data-training="datum" value="${h(t.datum)}"></label></div>
@@ -235,11 +236,13 @@ function vergleich(t, u, letzte, anders) {
   if (anders.length) return `<div class="vorwoche"><span class="s">Zuletzt ${gewichte(letzte.saetze)}<br>${wocheVon(t, letzte)}</span></div>`;
   return `<div class="vorwoche"><span class="s">Zuletzt</span><strong>${L.summe(letzte.saetze)}</strong><span class="s">Wiederholungen gesamt, ${gewichte(letzte.saetze)}<br>${wocheVon(t, letzte)}</span></div>`;
 }
+const bemerkungDavor = (t, letzte) => (letzte?.bemerkung.trim() ? `<div class="notiz davor">Bemerkung aus ${wocheVon(t, letzte)}<p>${h(letzte.bemerkung.trim())}</p></div>` : '');
 function zeigeVergleich(t, u, kasten) {
   const letzte = L.letzteWerte(stand, t, u.uebung), anders = L.abweichungen(letzte, u.saetze);
   kasten.querySelector('[data-anders]').innerHTML = andersText(t, anders);
   kasten.querySelector('[data-vergleich]').innerHTML = vergleich(t, u, letzte, anders);
   kasten.querySelector('[data-summe]').textContent = summenText(u, letzte, anders);
+  kasten.querySelector('[data-davor]').innerHTML = bemerkungDavor(t, letzte);
 }
 function summenText(u, letzte, anders) {
   const heute = L.summe(u.saetze);

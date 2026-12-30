@@ -68,6 +68,16 @@ test('Vorwoche: verglichen wird nur mit dem gleichnamigen Training', () => {
   assert.equal(L.letzteWerte(s, unter2, 'presse'), null);
 });
 
+test('Vorwoche: die Bemerkung zur Übung kommt vom gleichen Trainingstag mit', () => {
+  const z = zyklus('A', '2026-12-07', 4), mit = (bemerkung, wdh) => ({ ...eintrag('strecker', wdh, 60), bemerkung });
+  const s = stand([z], [
+    training('A', 1, 'Unterkörper', '2026-12-07', mit('Sitz auf 4', '10 10')),
+    training('A', 1, 'Ganzkörper', '2026-12-10', mit('Sitz auf 5', '15 15')),
+    training('A', 2, 'Unterkörper', '2026-12-14', mit('', '- -')),
+  ]);
+  assert.equal(L.letzteWerte(s, s.trainings[2], 'strecker').bemerkung, 'Sitz auf 4');
+});
+
 test('Startgewicht: zuerst vom gleichen Trainingstag, sonst von einem anderen', () => {
   const z = zyklus('A', '2026-12-07', 4);
   const s = stand([z], [

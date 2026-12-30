@@ -36,7 +36,7 @@ Ein Konto öffnet nur den Zugang. Alle Daten hängen am Athletenprofil in der Ta
 
 ## Gut zu wissen
 
-- **Vorwoche:** Es gilt die letzte normale Woche, in der die Übung an diesem Trainingstag gemacht wurde, erkannt am Namen des Trainings. Andere Trainingstage und der Deload zählen nicht. Bei anderem Gewicht steht dort nur das Gewicht, dazu ein Hinweis.
+- **Vorwoche:** Es gilt die letzte normale Woche, in der die Übung an diesem Trainingstag gemacht wurde, erkannt am Namen des Trainings. Andere Trainingstage und der Deload zählen nicht. Bei anderem Gewicht steht dort nur das Gewicht, dazu ein Hinweis. Die Bemerkung von damals steht unter der aktuellen.
 - **Neues Gewicht:** Es gilt auch für die folgenden Sätze der Übung, die noch leer sind und das alte Gewicht haben.
 - **Benchmark:** Es gilt die beste Leistung eines Zyklus vor dieser Woche: höchstes Gewicht, dann die meisten Wiederholungen. Nur als Benchmark markierte Übungen zählen, der Deload nicht.
 - **Deload:** Woche 0 wird aus dem Zyklus davor berechnet, bis jemand darin etwas ändert.
