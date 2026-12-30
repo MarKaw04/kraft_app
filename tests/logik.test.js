@@ -190,6 +190,19 @@ test('Benchmark: die beste Leistung je Zyklus, nur aus markierten Übungen und o
   assert.deepEqual(von(0), [null, null]);
 });
 
+test('Benchmark: nur der gleichnamige Trainingstag zählt', () => {
+  const a = zyklus('A', '2026-11-02', 2), b = zyklus('B', '2026-11-16', 4);
+  const s = stand([a, b], [
+    training('A', 1, 'Unterkörper', '2026-11-02', eintrag('strecker', '10 10', 50, true)),
+    training('A', 2, 'Ganzkörper', '2026-11-09', eintrag('strecker', '9 9', 80, true)),
+    training('B', 1, 'unterkörper ', '2026-11-16', eintrag('strecker', '8 8', 60, true)),
+    training('B', 1, 'Ganzkörper', '2026-11-18', eintrag('strecker', '7 7', 90, true)),
+    training('B', 2, 'Unterkörper', '2026-11-23', eintrag('strecker', '- -', 60, true)),
+  ]);
+  const { letzter, dieser } = L.benchmarks(s, s.trainings[4], 'strecker');
+  assert.deepEqual([wdh(letzter), wdh(dieser)], [[10, 10], [8, 8]]);
+});
+
 test('Benchmark: bei gleichem Höchstgewicht zählen zuerst die Wiederholungen damit', () => {
   const z = zyklus('A', '2026-12-07', 4);
   const mitGewicht = (...paare) => ({ ...eintrag('bank', '1', 0, true), saetze: paare.map(([w, kg]) => ({ id: L.neueId(), wdh: w, kg, rpe: null })) });
