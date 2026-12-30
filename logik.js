@@ -64,15 +64,16 @@ export const klappen = (training, zu) => Object.fromEntries(training.uebungen.ma
 export const summe = (saetze) => saetze.reduce((n, s) => n + (s.wdh ?? 0), 0);
 
 const tagName = (training) => training.name.trim().toLowerCase();
+const gleicherTag = (training) => (t) => tagName(t) === tagName(training);
 // Die letzten Werte dieser Übung vor diesem Training. Verglichen wird nur mit gleichnamigen Trainings.
-export function letzteWerte(stand, training, uebung, passt = (t) => tagName(t) === tagName(training)) {
+export function letzteWerte(stand, training, uebung, passt = gleicherTag(training)) {
   const zyklus = stand.zyklen.find((z) => z.id === training.zyklus);
   for (const q of wochenDavor(stand, zyklus, training.woche)) {
     const treffer = trainingsIn(stand, q.zyklus, q.woche)
       .filter(passt)
       .map((t) => t.uebungen.find((u) => u.uebung === uebung && gemacht(u.saetze).length))
       .filter(Boolean);
-    if (treffer.length) return { ...q, saetze: gemacht(treffer.at(-1).saetze) };
+    if (treffer.length) return { ...q, saetze: gemacht(treffer.at(-1).saetze), bemerkung: treffer.at(-1).bemerkung };
   }
   return null;
 }
@@ -104,11 +105,11 @@ function istBesser(a, b) {
   const x = leistung(a.saetze), y = leistung(b.saetze), i = x.findIndex((wert, k) => wert !== y[k]);
   return i >= 0 && x[i] > y[i];
 }
-// Bester Wert in diesem Zyklus vor dieser Woche und im letzten Zyklus, in dem die Übung Benchmark war
+// Bester Wert am gleichen Trainingstag: in diesem Zyklus vor dieser Woche und im letzten Zyklus, in dem die Übung Benchmark war
 export function benchmarks(stand, training, uebung) {
   const zyklus = stand.zyklen.find((z) => z.id === training.zyklus);
   const alle = wochenDavor(stand, zyklus, training.woche).flatMap((q) =>
-    trainingsIn(stand, q.zyklus, q.woche).flatMap((t) =>
+    trainingsIn(stand, q.zyklus, q.woche).filter(gleicherTag(training)).flatMap((t) =>
       t.uebungen
         .filter((u) => u.uebung === uebung && u.benchmark && gemacht(u.saetze).length)
         .map((u) => ({ ...q, saetze: gemacht(u.saetze) }))));

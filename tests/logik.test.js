@@ -68,6 +68,16 @@ test('Vorwoche: verglichen wird nur mit dem gleichnamigen Training', () => {
   assert.equal(L.letzteWerte(s, unter2, 'presse'), null);
 });
 
+test('Vorwoche: die Bemerkung zur Übung kommt vom gleichen Trainingstag mit', () => {
+  const z = zyklus('A', '2026-12-07', 4), mit = (bemerkung, wdh) => ({ ...eintrag('strecker', wdh, 60), bemerkung });
+  const s = stand([z], [
+    training('A', 1, 'Unterkörper', '2026-12-07', mit('Sitz auf 4', '10 10')),
+    training('A', 1, 'Ganzkörper', '2026-12-10', mit('Sitz auf 5', '15 15')),
+    training('A', 2, 'Unterkörper', '2026-12-14', mit('', '- -')),
+  ]);
+  assert.equal(L.letzteWerte(s, s.trainings[2], 'strecker').bemerkung, 'Sitz auf 4');
+});
+
 test('Startgewicht: zuerst vom gleichen Trainingstag, sonst von einem anderen', () => {
   const z = zyklus('A', '2026-12-07', 4);
   const s = stand([z], [
@@ -178,6 +188,19 @@ test('Benchmark: die beste Leistung je Zyklus, nur aus markierten Übungen und o
   assert.deepEqual(von(5), [['A', 1, [6, 5, 4]], null]);
   assert.deepEqual(von(7, 'dips'), [['Alt', 1, [5]], null]);
   assert.deepEqual(von(0), [null, null]);
+});
+
+test('Benchmark: nur der gleichnamige Trainingstag zählt', () => {
+  const a = zyklus('A', '2026-11-02', 2), b = zyklus('B', '2026-11-16', 4);
+  const s = stand([a, b], [
+    training('A', 1, 'Unterkörper', '2026-11-02', eintrag('strecker', '10 10', 50, true)),
+    training('A', 2, 'Ganzkörper', '2026-11-09', eintrag('strecker', '9 9', 80, true)),
+    training('B', 1, 'unterkörper ', '2026-11-16', eintrag('strecker', '8 8', 60, true)),
+    training('B', 1, 'Ganzkörper', '2026-11-18', eintrag('strecker', '7 7', 90, true)),
+    training('B', 2, 'Unterkörper', '2026-11-23', eintrag('strecker', '- -', 60, true)),
+  ]);
+  const { letzter, dieser } = L.benchmarks(s, s.trainings[4], 'strecker');
+  assert.deepEqual([wdh(letzter), wdh(dieser)], [[10, 10], [8, 8]]);
 });
 
 test('Benchmark: bei gleichem Höchstgewicht zählen zuerst die Wiederholungen damit', () => {

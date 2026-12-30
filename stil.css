@@ -84,6 +84,8 @@ label{display:block;font-weight:600;margin-top:16px}label input,label select,lab
 .wahl{display:flex;align-items:center;gap:12px;min-height:44px}.wahl input{width:24px;min-height:24px;height:24px;margin:0;accent-color:#1b43c9}
 .gruppen{display:flex;gap:8px;overflow-x:auto;padding:12px 0;scrollbar-width:none}.gruppen button{flex:none}.gruppen svg{width:16px;height:16px;margin-right:8px;vertical-align:-2px;fill:none;stroke:currentColor;stroke-width:3.5}
 .notiz{color:var(--soft);font-size:14px;line-height:20px}.notiz textarea{color:var(--ink);font-size:16px}
+/* Nur zum Lesen: blasser Rand und keine Fläche, damit es nicht wie ein Eingabefeld aussieht */
+.davor{margin-top:12px;font-weight:600}.davor p{margin-top:4px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;color:var(--ink);font-size:16px;line-height:24px;font-weight:400;white-space:pre-wrap;overflow-wrap:anywhere}
 .leiste{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding-block:8px calc(8px + env(safe-area-inset-bottom,0px))}
 .leiste .w{display:flex;align-items:center;justify-content:space-between;gap:12px}.leiste button{min-height:52px}.leiste button:only-child{width:100%}
 html:has(.leiste){scroll-padding-bottom:80px}
