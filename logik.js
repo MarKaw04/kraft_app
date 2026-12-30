@@ -63,16 +63,16 @@ export const klappen = (training, zu) => Object.fromEntries(training.uebungen.ma
 
 export const summe = (saetze) => saetze.reduce((n, s) => n + (s.wdh ?? 0), 0);
 
-// Die letzten Werte dieser Übung vor diesem Training, bevorzugt aus dem gleichnamigen Training
-export function letzteWerte(stand, training, uebung) {
+const tagName = (training) => training.name.trim().toLowerCase();
+// Die letzten Werte dieser Übung vor diesem Training. Verglichen wird nur mit gleichnamigen Trainings.
+export function letzteWerte(stand, training, uebung, passt = (t) => tagName(t) === tagName(training)) {
   const zyklus = stand.zyklen.find((z) => z.id === training.zyklus);
   for (const q of wochenDavor(stand, zyklus, training.woche)) {
     const treffer = trainingsIn(stand, q.zyklus, q.woche)
-      .map((t) => ({ t, u: t.uebungen.find((u) => u.uebung === uebung && gemacht(u.saetze).length) }))
-      .filter((x) => x.u);
-    if (!treffer.length) continue;
-    const { u } = treffer.find((x) => x.t.name === training.name) ?? treffer.at(-1);
-    return { ...q, saetze: gemacht(u.saetze) };
+      .filter(passt)
+      .map((t) => t.uebungen.find((u) => u.uebung === uebung && gemacht(u.saetze).length))
+      .filter(Boolean);
+    if (treffer.length) return { ...q, saetze: gemacht(treffer.at(-1).saetze) };
   }
   return null;
 }
@@ -169,8 +169,11 @@ export function vonHandGeaendert(stand, training) {
 }
 
 // --- Übungen im Training
+// Das Startgewicht ist nur ein Vorschlag, deshalb hilft notfalls auch ein anderer Trainingstag.
+const startWerte = (stand, training, uebung) =>
+  letzteWerte(stand, training, uebung) ?? letzteWerte(stand, training, uebung, () => true);
 export function fuegeUebungHinzu(stand, training, uebung) {
-  const letzte = letzteWerte(stand, training, uebung);
+  const letzte = startWerte(stand, training, uebung);
   const saetze = Array.from({ length: SAETZE_ZU_BEGINN }, (_, i) => ({
     id: neueId(), wdh: null, kg: gewichtAusVorwoche(letzte, i), rpe: null,
   }));
@@ -182,7 +185,7 @@ export function fuegeUebungHinzu(stand, training, uebung) {
 export function tauscheUebung(stand, training, eintrag, uebung) {
   eintrag.uebung = uebung;
   if (gemacht(eintrag.saetze).length) return;
-  const letzte = letzteWerte(stand, training, uebung);
+  const letzte = startWerte(stand, training, uebung);
   eintrag.saetze.forEach((s, i) => (s.kg = gewichtAusVorwoche(letzte, i)));
 }
 

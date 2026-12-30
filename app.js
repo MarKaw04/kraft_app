@@ -231,9 +231,15 @@ function vergleich(t, u, letzte, anders) {
       ? `<strong>${wert.saetze.map((s) => s.wdh).join(', ')}</strong><span class="s">${new Set(wert.saetze.map((s) => s.kg ?? 0)).size > 1 ? wert.saetze.map((s) => komma(s.kg ?? 0)).join(', ') + ' kg' : gewichte(wert.saetze)}<br>${wocheVon(t, wert)}</span>`
       : '<span class="s">Noch kein Benchmark</span>'}</div>`).join('')}</div>`;
   }
-  if (!letzte) return '<div class="vorwoche"><span class="s">Noch keine früheren Werte</span></div>';
+  if (!letzte) return `<div class="vorwoche"><span class="s">Noch keine früheren Werte für „${h(t.name.trim())}“</span></div>`;
   if (anders.length) return `<div class="vorwoche"><span class="s">Zuletzt ${gewichte(letzte.saetze)}<br>${wocheVon(t, letzte)}</span></div>`;
   return `<div class="vorwoche"><span class="s">Zuletzt</span><strong>${L.summe(letzte.saetze)}</strong><span class="s">Wiederholungen gesamt, ${gewichte(letzte.saetze)}<br>${wocheVon(t, letzte)}</span></div>`;
+}
+function zeigeVergleich(t, u, kasten) {
+  const letzte = L.letzteWerte(stand, t, u.uebung), anders = L.abweichungen(letzte, u.saetze);
+  kasten.querySelector('[data-anders]').innerHTML = andersText(t, anders);
+  kasten.querySelector('[data-vergleich]').innerHTML = vergleich(t, u, letzte, anders);
+  kasten.querySelector('[data-summe]').textContent = summenText(u, letzte, anders);
 }
 function summenText(u, letzte, anders) {
   const heute = L.summe(u.saetze);
@@ -675,7 +681,10 @@ document.addEventListener('input', ({ target: feld }) => {
   if (feld.id === 'g-wert') { Object.assign(waage, { text: feld.value, getippt: feld.value.trim() !== '' }); return; }
   if (d.training) {
     training()[d.training] = feld.value;
-    if (d.training === 'name') $('#t-titel').textContent = feld.value || 'Training';
+    if (d.training === 'name') {
+      $('#t-titel').textContent = feld.value || 'Training';
+      for (const kasten of document.querySelectorAll('.ex')) zeigeVergleich(training(), eintragVon(kasten), kasten); // der Name bestimmt den Vergleich
+    }
     if (d.training === 'datum') $('#t-lage').textContent = lageText(training());
   } else if ('notiz' in d) eintragVon(feld).bemerkung = feld.value;
   else if (d.feld) {
@@ -710,9 +719,7 @@ document.addEventListener('change', ({ target: feld }) => {
     if (folgende.length) sichereBald();
     kgVorher = u.saetze[satz].kg;
   }
-  const letzte = L.letzteWerte(stand, t, u.uebung), anders = L.abweichungen(letzte, u.saetze);
-  kasten.querySelector('[data-anders]').innerHTML = andersText(t, anders);
-  kasten.querySelector('[data-vergleich]').innerHTML = vergleich(t, u, letzte, anders);
+  zeigeVergleich(t, u, kasten);
 });
 // Weiter führt zu den nächsten Wiederholungen. Fehlt im Satz das Gewicht, kommt es zuerst. RPE ist freiwillig und wird angetippt.
 document.addEventListener('keydown', (e) => {
